@@ -108,7 +108,7 @@ ${Object.entries(SPECIES).map(([n, o]) => `<radialGradient id="g${n}" gradientUn
 export const flower = (cls = '') => `<svg class="flower ${cls}" viewBox="-52 -52 104 104" aria-hidden="true"><use href="#flower"/></svg>`;
 export const sprig = (cls = '') => `<svg class="sprig ${cls}" viewBox="0 0 200 130" aria-hidden="true"><path d="M8 118Q60 96 112 66" fill="none" style="stroke:var(--stem)" stroke-width="7" stroke-linecap="round"/><use href="#lf" transform="translate(104 70) rotate(-24) scale(.66)"/><use href="#lf" transform="translate(98 72) rotate(38) scale(.6)"/><use href="#lf" transform="translate(66 92) rotate(-112) scale(.55)"/><use href="#bud" transform="translate(60 96) rotate(-24) scale(.9)"/><use href="#flower" transform="translate(110 66) rotate(8) scale(.86)"/></svg>`;
 const star = (x, y, s) => `<path d="M0-7Q.8-.8 7 0Q.8 .8 0 7Q-.8 .8-7 0Q-.8-.8 0-7Z" fill="#fff3bf" transform="translate(${x} ${y}) scale(${s})"/>`;
-const heavens = `<g class="day-only"><circle cx="64" cy="196" r="60" fill="#fff6cf" opacity=".75"/></g><g class="night-only">${star(34, 172, .9)}${star(150, 34, .7)}${star(196, 150, .8)}${star(96, 206, .55)}${star(352, 40, .8)}${star(238, 40, .5)}</g>`;
+const heavens = `<g class="day-only"><circle cx="64" cy="196" r="60" fill="#fff6cf" opacity=".75"/></g><g class="night-only">${star(34, 172, .9)}${star(150, 34, .7)}${star(196, 150, .8)}${star(96, 206, .55)}${star(300, 34, .8)}${star(238, 40, .5)}</g>`;
 
 export const homeScene = () => `<svg viewBox="0 0 390 330" aria-hidden="true"><rect width="390" height="330" fill="url(#sky)"/>${heavens}
 <path d="M0 236C70 184 130 214 190 198C260 180 320 140 390 160V330H0Z" style="fill:var(--far)"/>
