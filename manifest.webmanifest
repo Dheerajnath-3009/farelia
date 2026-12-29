@@ -1,0 +1,19 @@
+{
+  "name": "Farelia",
+  "short_name": "Farelia",
+  "description": "A small collection of things you would like to do, for when you are bored.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffedaa",
+  "theme_color": "#ffedaa",
+  "categories": ["lifestyle", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "I’m bored", "url": "./#/bored", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }]
+}

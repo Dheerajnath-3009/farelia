@@ -1,0 +1,149 @@
+// Walks through the whole app in a phone-sized browser and fails on any problem. Needs Playwright.
+// Usage: node tools/check.mjs [folder for screenshots]
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const root = new URL('../', import.meta.url).pathname, shots = process.argv[2];
+if (shots) await mkdir(shots, { recursive: true });
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const server = createServer(async (q, r) => {
+  const p = new URL(q.url, 'http://x').pathname.replace(/^\/farelia\//, '') || 'index.html';
+  try { const b = await readFile(root + p); r.writeHead(200, { 'content-type': types[p.split('.').pop()] || 'text/plain' }); r.end(b); } catch { r.writeHead(404); r.end(); }
+}).listen(0);
+const base = `http://localhost:${server.address().port}/farelia/`;
+const b = await chromium.launch(), errors = [];
+const DAY = 864e5, key = 'farelia.v1';
+const open = async (at, opt = {}, seed) => {
+  const c = await b.newContext({ ...devices['iPhone 13'], screen: opt.viewport || devices['iPhone 13'].screen, defaultBrowserType: undefined, userAgent: undefined, serviceWorkers: 'block', acceptDownloads: true, ...opt }), p = await c.newPage(); p.setDefaultTimeout(5000);
+  p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await p.clock.install({ time: new Date(at) });
+  if (seed) await p.addInitScript(([k, s]) => { if (!localStorage[k]) localStorage[k] = JSON.stringify(s); }, [key, seed]);
+  await p.goto(base); await p.clock.resume();
+  return p;
+};
+const shot = async (p, n, full) => {
+  const wide = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, innerWidth) - screen.width);
+  assert.ok(wide <= 0, `${n} scrolls sideways by ${wide}`);
+  if (shots) await p.screenshot({ path: `${shots}/${n}.png`, fullPage: !!full, scale: 'css' });
+};
+const data = p => p.evaluate(k => JSON.parse(localStorage[k]), key);
+const wait = (p, ms) => p.waitForTimeout(ms);
+const nav = (p, h) => p.evaluate(x => { location.hash = '/' + x; }, h);
+let done = 0; const ok = t => { done++; console.log('ok  ' + t); };
+
+/* sample data */
+const mk = (id, title, cat, pic, x = {}) => ({ id, title, cat, pic, made: Date.parse('2026-11-01'), ...x }), now = Date.parse('2026-12-29T23:30:00');
+const names = [['Paint a flower', 'art'], ['Read a novel', 'book'], ['Play table tennis', 'move'], ['Learn a chess opening', 'mind'], ['Evening walk', 'out'], ['Make waffles', 'food'], ['Practise garba', 'music'], ['Watch a film', 'watch']];
+const seed = { v: 1, ready: true, born: now - 60 * DAY, me: { name: 'Asha' }, left: now - 5 * 36e5, acts: [mk('n1', 'Malgudi Days', 'book', 'book', { status: 'doing', mode: 'count', cur: 120, total: 300, unit: 'pages', begun: now - 3 * DAY, touched: now - DAY, author: 'R. K. Narayan' }), mk('n2', 'Paint a koi', 'art', 'fish', { fav: true, mins: 60 }), mk('n3', 'Go to the mountains', 'out', 'hill', { status: 'paused' })], fins: [...names.map(([t, c], i) => ({ id: 'f' + i, act: 'x' + i, t, c, fly: c, at: now - (9 - i) * DAY })), { id: 'g', act: 'y', t: 'Sketch a leaf', c: 'art', fly: 'art', at: now - 40 * DAY }] };
+const firstRun = async () => {
+/* first run */
+let p = await open('2026-12-29T16:00:00');
+await wait(p, 900); await shot(p, '01-welcome');
+await p.click('text=Come in'); await p.click('text="Art"'); await p.click('text="Maths"'); await p.fill('#nm', 'Asha'); await wait(p, 700); await shot(p, '02-interests');
+await p.click('text="Next"'); await p.click('text="Relaxing"'); await p.click('text="30 minutes"'); await wait(p, 700); await shot(p, '03-enjoy');
+await p.click('text="Next"'); await wait(p, 700);
+for (const t of await p.$$('.pk')) if ((await p.$$('.pk input:checked')).length < 4) await t.click();
+await p.fill('#own input', 'Read Emma'); await p.press('#own input', 'Enter'); await shot(p, '04-starters');
+assert.match(await p.textContent('#hd'), /5 things/); await p.click('#hd'); await wait(p, 3200); await shot(p, '05-home', 1);
+let d = await data(p); assert.equal(d.acts.length, 5); assert.deepEqual(d.me.interests, ['Art', 'Maths']); assert.equal(d.acts.find(a => a.title === 'Read Emma').cat, 'book'); ok('first run');
+
+/* add, edit, track */
+await p.click('nav >> text=My things'); await p.fill('#qa input', 'Learn some <b>Telugu</b>'); await p.press('#qa input', 'Enter');
+await p.click('#toast button'); await wait(p, 500); await shot(p, '06-edit');
+await p.fill('[name=desc]', 'Ten minutes at a time'); await p.click('#ed >> text="Steps"'); await p.fill('[name=tags]', 'evening, words'); await p.fill('[name=link]', 'javascript:alert(1)'); await p.click('#ed .btn.wide');
+assert.ok(await p.isVisible('#bad')); await p.fill('[name=link]', 'example.com/telugu'); await p.click('#ed .btn.wide'); await wait(p, 600); await shot(p, '07-things', 1);
+d = await data(p); const tel = d.acts.find(a => /Telugu/.test(a.title)); assert.equal(tel.links[0], 'https://example.com/telugu'); assert.deepEqual(tel.tags, ['evening', 'words']);
+await p.click('.card >> text=Telugu'); await wait(p, 400);
+for (const s of ['Hello', 'Thank you']) { await p.fill('[data-form=step] input', s); await p.press('[data-form=step] input', 'Enter'); }
+await p.click('text="Start"'); await p.click('.step >> text=Hello'); await p.click('text="Notes"'); await p.fill('[data-in=notes]', 'ela unnavu'); await p.click('text="Timer"'); await p.click('.timer >> text=Start');
+await p.clock.fastForward(25 * 6e4); await wait(p, 1500); await shot(p, '08-activity', 1);
+await nav(p, 'home'); await wait(p, 900); assert.ok(await p.isVisible('#mini')); await shot(p, '09-home-timer');
+await p.click('#mini a'); await p.click('text="Stop"'); await wait(p, 300);
+d = await data(p); assert.ok(d.sess[0].ms > 24 * 6e4); assert.equal(d.acts.find(a => a.id === tel.id).notes, 'ela unnavu'); ok('add, edit, steps, notes, timer');
+
+/* finish and hatch, then undo */
+await p.click('text="I finished it"'); await wait(p, 900); await shot(p, '10-hatching'); await wait(p, 4200); await shot(p, '11-garden', 1);
+assert.match(await p.textContent('#cap'), /Just hatched/); assert.equal((await p.$$('#bfs .rest')).length, 1); assert.equal((await data(p)).fins.length, 1);
+await p.click('text="Undo"'); await wait(p, 500); assert.equal((await data(p)).fins.length, 0); assert.match(p.url(), /#\/a\//); ok('finish hatches one butterfly, undo works');
+
+/* delete, undo, archive, restore */
+await nav(p, 'a/' + tel.id); await p.click('[data-do=act-menu]'); await wait(p, 500); await shot(p, '12-menu'); await p.click('text="Delete"'); await wait(p, 300); assert.equal((await data(p)).acts.length, 5);
+await p.click('#toast button'); assert.equal((await data(p)).acts.length, 6);
+await nav(p, 'a/' + tel.id); await p.click('[data-do=act-menu]'); await p.click('text="Archive"'); await wait(p, 300); assert.equal((await data(p)).acts.find(a => a.id === tel.id).status, 'archived');
+await nav(p, 'a/' + tel.id); await p.click('text="Bring it back"'); assert.equal((await data(p)).acts.find(a => a.id === tel.id).status, 'doing'); ok('delete, undo, archive, bring back');
+
+await p.context().close();
+};
+const bored = async () => {
+const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [...seed.acts, ...[['Paint a flower','art','bloom'],['Take a nap','rest','moon'],['Watch a film','watch','film'],['Read a poem','book','book']].map(([t, c, k], i) => mk('m' + i, t, c, k, { mins: 20 }))] });
+/* I'm bored, with five skips */
+await nav(p, 'home'); await p.click('.bored'); await wait(p, 700); await shot(p, '13-mood'); await p.click('.mood >> text=relax'); await wait(p, 600); await shot(p, '14-time'); await p.click('.time >> text="30 min"');
+await wait(p, 4200); await shot(p, '15-ideas', 1); assert.equal((await p.$$('.pick')).length, 3); assert.equal((await p.$$('.pick.chosen')).length, 1);
+for (let i = 0; i < 5; i++) { assert.equal((await p.$$('.say')).length, 0); await p.click('.pick >> nth=0 >> text=Skip'); await wait(p, 600); }
+await wait(p, 600); await shot(p, '16-five-skips'); assert.match(await p.textContent('.say'), /thinking about this a little too much/);
+await p.click('.pick >> nth=1 >> text=Start'); await wait(p, 1500); assert.match(p.url(), /#\/a\//); ok('I’m bored: three ideas, one pick, remark after five skips');
+
+/* surprise deck */
+await nav(p, 'surprise'); await wait(p, 700); await shot(p, '17-deck'); await p.click('#deck'); await wait(p, 3400); await shot(p, '18-deck-open'); await p.click('text="Pick again"'); await wait(p, 3400); await p.click('text="See details"'); await wait(p, 400); assert.match(p.url(), /#\/a\//); ok('surprise deck');
+
+await p.context().close();
+};
+const collecting = async () => {
+const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [...seed.acts, ...[['Paint a flower','art','bloom'],['Take a nap','rest','moon'],['Watch a film','watch','film'],['Read a poem','book','book']].map(([t, c, k], i) => mk('m' + i, t, c, k, { mins: 20 }))].map(a => ({ ...a, fav: false })) });
+/* discover, favourites, collections */
+await nav(p, 'discover'); await wait(p, 900); await shot(p, '19-discover', 1); const n0 = (await data(p)).acts.length; await p.click('.idea .add:not(.on)'); assert.equal((await data(p)).acts.length, n0 + 1);
+await p.click('.topic >> text=Cooking'); await wait(p, 600); await p.click('.idea .open >> nth=0'); await wait(p, 500); await shot(p, '20-idea'); await p.click('text="Not interested"'); assert.equal((await data(p)).hidden.length, 1);
+await nav(p, 'things'); await p.click('.heart >> nth=0'); await nav(p, 'favourites'); await wait(p, 700); assert.equal((await p.$$('.card')).length, 1); await shot(p, '21-favourites');
+await nav(p, 'collections'); await wait(p, 600); await shot(p, '22-no-collections'); await p.click('text="Make one"'); await p.fill('#kf [name=name]', 'This weekend'); await p.click('text="Create"'); await wait(p, 500); await p.click('text="Add things"'); await wait(p, 400);
+for (let i = 0; i < 3; i++) await p.click(`dialog .step >> nth=${i}`); await p.click('dialog >> text="Done"'); await wait(p, 700); await shot(p, '23-collection'); const c0 = (await data(p)).cols[0].items; await p.click('text="Arrange"'); await p.click('[aria-label$=down] >> nth=0'); const c1 = (await data(p)).cols[0].items; assert.equal(c1[1], c0[0]); await nav(p, 'collections'); await wait(p, 600); await shot(p, '24-collections'); ok('discover, favourites, collections');
+
+/* backup and restore */
+await nav(p, 'settings'); await wait(p, 700); await shot(p, '25-settings', 1); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('text="Save a backup"')]), file = await dl.path(), kept = (await data(p)).acts.length;
+await p.click('text="Clear everything"'); await p.click('dialog >> #yes'); await wait(p, 600); assert.ok(await p.isVisible('text=Come in'));
+let [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text="I have a backup"')]); await fc.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') }); await wait(p, 300); assert.match(await p.textContent('#toast'), /not a Farelia backup/);
+[fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text="I have a backup"')]); await fc.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: await readFile(file) }); await wait(p, 600); assert.equal((await data(p)).acts.length, kept); ok('backup, clear, restore');
+
+/* about, five taps */
+await nav(p, 'about'); await wait(p, 900); await shot(p, '26-about', 1);
+for (let i = 0; i < 4; i++) await p.click('#big', { force: true }); await wait(p, 900); assert.ok(await p.isHidden('#veil'));
+for (let i = 0; i < 5; i++) await p.evaluate(() => document.querySelector('#big').click()); await wait(p, 4200); assert.ok((await p.textContent('#msg')).length > 80); await shot(p, '27-message');
+await p.click('#veil', { position: { x: 20, y: 20 } }); await wait(p, 2200); assert.ok(await p.isHidden('#veil')); ok('about page and its secret');
+await p.context().close();
+};
+const gardens = async () => {
+/* a fuller garden, late at night, earlier months, coming back, two quiet weeks */
+let p = await open(now, {}, seed); await wait(p, 1200); assert.ok(await p.isVisible('text=Wandered off again?')); await shot(p, '30-night-home', 1);
+await nav(p, 'garden'); await wait(p, 1200); assert.equal((await p.$$('#bfs .rest')).length, 6); await shot(p, '31-night-garden', 1); await p.click('[aria-label="Earlier month"]'); await wait(p, 400); assert.match(await p.textContent('h1'), /November/); assert.equal((await p.$$('#bfs .rest')).length, 1);
+await nav(p, 'a/n1'); await wait(p, 1600); await shot(p, '32-night-book', 1); await p.click('text="+25 pages"'); assert.equal((await data(p)).acts[0].cur, 145);
+for (const [n, r] of [['33-night-things', 'things'], ['34-night-bored', 'bored'], ['35-night-settings', 'settings'], ['36-night-discover', 'discover'], ['37-night-about', 'about']]) { await nav(p, r); await wait(p, 900); await shot(p, n); }
+await p.context().close();
+const quiet = { ...seed, fins: seed.fins.slice(0, 1).map(f => ({ ...f, at: now - 15 * DAY })) };
+p = await open('2026-12-29T15:00:00', {}, quiet); await nav(p, 'garden'); await wait(p, 900); assert.match(await p.textContent('#cap'), /Slow down, you’re doing fine\s+You can’t be everything you wanna be before your time/); await shot(p, '38-quiet'); await p.context().close();
+p = await open('2026-12-29T15:00:00', {}, { v: 1, ready: true, born: Date.parse('2026-12-28') }); await wait(p, 900); await shot(p, '39-empty-home', 1); await nav(p, 'garden'); await wait(p, 900); assert.match(await p.textContent('#cap'), /hatches here/); await shot(p, '40-new-garden'); await nav(p, 'things'); await wait(p, 900); await shot(p, '41-empty-things');
+await p.fill('#qa input', 'chill'); await p.press('#qa input', 'Enter'); assert.match(await p.textContent('#toast'), /overworked/); await p.context().close(); ok('garden, night, return, quiet weeks, empty states');
+};
+const small = async () => {
+/* small phone, reduced motion */
+const p = await open('2026-12-29T09:00:00', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' }, seed);
+for (const r of ['home', 'things', 'bored', 'surprise', 'discover', 'garden', 'settings', 'about', 'a/n1']) { await nav(p, r); await wait(p, 250); await shot(p, 'small-' + r.replace('/', '-')); }
+await nav(p, 'surprise'); await p.click('#deck'); await wait(p, 200); assert.ok(await p.isVisible('text="Pick again"')); await p.context().close(); ok('small screen, reduced motion');
+};
+const offline = async () => {
+/* offline */
+{
+  const c = await b.newContext({ ...devices['Pixel 7'], defaultBrowserType: undefined }), q = await c.newPage(); q.on('pageerror', e => errors.push(e.message));
+  await q.goto(base); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(() => navigator.serviceWorker.controller);
+  server.closeAllConnections(); await new Promise(r => { server.close(r); server.closeAllConnections(); }); await q.reload(); await q.waitForSelector('text=Come in');
+  assert.ok(await q.evaluate(async () => { await document.fonts.ready; return document.fonts.check('20px "Yeseva One"'); }));
+  if (shots) { const cdp = await c.newCDPSession(q); console.log('install problems:', JSON.stringify((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors)); }
+  ok('opens with the server switched off');
+}
+};
+const results = await Promise.allSettled([firstRun(), bored(), collecting(), gardens(), small()]);
+results.push(...await Promise.allSettled([offline()]));
+results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
+await b.close();
+if (errors.length) { console.error('\n' + [...new Set(errors)].join('\n\n')); process.exit(1); }
+console.log(`\n${done} checks passed, no errors on any page`);

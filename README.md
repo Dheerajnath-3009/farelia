@@ -1,0 +1,17 @@
+# Farelia
+
+A small collection of things you would like to do, for when you are bored. Pick a mood and a time, get three ideas, do one. Finishing something hatches a butterfly.
+
+It is a web app that installs from the browser to the home screen of an iPhone or Android phone. It works offline, needs no account, and keeps everything on the phone.
+
+## Working on it
+
+Plain HTML, CSS and JavaScript with no build step. Serve the folder with any static server.
+
+- `js/art.js` drawings, `js/data.js` ideas and categories, `js/store.js` saved data and suggestions
+- `js/pages.js` home, library and activities, `js/play.js` I'm bored, surprise and Discover, `js/more.js` garden, collections, settings and About
+- After any change run `node tools/stamp.mjs`, so installed copies notice the update
+- `node tools/check.mjs` walks through the whole app (needs Playwright)
+- `node tools/icons.mjs` redraws the icons
+
+Fonts are Figtree and Yeseva One, under the licences in `fonts/`.
