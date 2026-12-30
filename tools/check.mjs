@@ -132,6 +132,24 @@ await nav(p, 'things'); await wait(p, 900); assert.equal((await p.$$('.card')).l
 for (const a of old) { await nav(p, 'a/' + a.id); await wait(p, 300); assert.equal(await p.textContent('h1'), a.title); assert.ok(await p.$('.hero .pic')); }
 await p.click('text="Start"'); await p.click('text="I finished it"'); await wait(p, 5000); assert.match(await p.textContent('#cap'), /Saved waffles/); await p.context().close(); ok('things from retired ideas still work');
 };
+/* every mood and time has two full rounds of ideas, even with nothing added yet */
+const variety = async () => {
+const p = await open('2026-12-30T16:00:00', {}, { v: 1, ready: true, born: now });
+const thin = await p.evaluate(async () => {
+  const M = await import(new URL('js/store.js', location.href)), D = await import(new URL('js/data.js', location.href)), out = [];
+  for (const m of [...D.MOODS.map(x => x.id), '']) for (const [t] of D.TIMES) {
+    const skip = new Set(); let n = 0;
+    for (let r = 0; r < 2; r++) for (const c of M.recommend({ mood: m, time: t, skip })) { skip.add('i:' + c.x.id); if (!t || c.x.mins <= t) n++; }
+    const all = D.IDEAS.filter(i => (!m || i.moods.includes(m)) && (!t || i.mins <= t)).length;
+    if (skip.size < 6 || n < 6 || all < 8) out.push([m, t, skip.size, all]);
+  }
+  return out;
+});
+assert.deepEqual(thin, []);
+await nav(p, 'bored'); await p.click('.mood >> text=relax'); await p.click('.time >> text="5 min"'); await wait(p, 900);
+const names = () => p.$$eval('.pick h3', l => l.map(e => e.textContent)), one = await names(); await p.click('text="Show me others"'); await wait(p, 600); const two = await names();
+assert.equal(new Set([...one, ...two]).size, 6); await shot(p, 'relax-5', 1); await p.context().close(); ok('at least two rounds of ideas for every mood and time');
+};
 /* the opening plays when the app is newly opened, and at no other time */
 const opening = async () => {
 const p = await open('2026-12-29T16:00:00', {}, { ...seed, left: now - DAY }), cls = () => p.evaluate(() => document.body.className);
@@ -159,7 +177,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, opening, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, opening, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();

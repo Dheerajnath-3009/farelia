@@ -152,7 +152,7 @@ export const recommend = ({ mood = '', time = 0, skip = new Set(), n = 3 } = {})
     if (mood && !moodsOf(x).includes(mood)) return null;
     if (skip.has(own ? x.id : 'i:' + x.id)) return null;
     let s = Math.random() * 2.5;
-    if (time && x.mins && fits) s += 1.5 * Math.min(1, x.mins / time) + .5;
+    if (time && x.mins && fits) s += 2.5 * Math.min(1, x.mins / time) + .5; // an hour deserves more than a five-minute idea
     if (!fits) s -= .5;
     if (!time && S.me.time && x.mins && x.mins <= S.me.time) s += .6;
     if (likes.has(x.cat)) s += 1;

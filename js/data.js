@@ -51,6 +51,7 @@ const RAW = [
   ['blind', 'pen', 'art', 'art', 5, 'CE', 1, 'Draw without looking at the paper', 'Choose an object, keep your eyes on it, and do not lift the pen. It will look ridiculous.'],
   ['palette', 'brush', 'art', 'art', 10, 'CR', 1, 'Collect a colour palette', 'Find five colours in the room that look good together and mix or note them down.'],
   ['mandala', 'spark', 'art', 'art', 30, 'CR', 1, 'Draw a mandala', 'Start with a small circle and keep adding rings until the page is full.'],
+  ['sticky', 'pen', 'art', 'art', 5, 'CR', 1, 'Fill a sticky note with doodles', 'Start in one corner and stop when there is no yellow left.'],
 
   ['novel', 'book', 'book', 'books', 30, 'RE', 0, 'Read that novel on your list', 'A chapter at a time is plenty.', { mode: 'count', unit: 'pages', total: 300 }],
   ['hobbit', 'book', 'book', 'books', 30, 'RE', 0, 'The Hobbit', 'A comfortable homebody gets talked into an adventure with thirteen dwarves.', { author: 'J. R. R. Tolkien' }],
@@ -74,6 +75,10 @@ const RAW = [
   ['juggle', 'dice', 'move', 'skills', 15, 'HE', 1, 'Learn to juggle', 'Start with two rolled-up socks. Socks do not roll under the bed.', { mode: 'percent' }],
   ['sign', 'talk', 'word', 'skills', 15, 'LH', 0, 'Spell your name in sign language', 'Learn the letters of your name, then try a friend’s.'],
   ['piano', 'music', 'music', 'skills', 30, 'LCH', 0, 'Learn one song on an instrument', 'One song you really like, four bars at a time.', { mode: 'percent' }],
+  ['new-word', 'talk', 'word', 'skills', 5, 'LP', 1, 'Learn one new word', 'Pick a good one and use it before the day ends.'],
+  ['thanks', 'talk', 'word', 'skills', 5, 'LH', 0, 'Say thank you in three new languages', 'Say each one out loud until it feels natural.'],
+  ['shortcut', 'code', 'mind', 'skills', 5, 'LP', 1, 'Learn one shortcut you will really use', 'On your phone, your laptop or in the kitchen.'],
+  ['lesson', 'star', 'mind', 'skills', 60, 'LPH', 1, 'Take one lesson in something new', 'Find a free one online and do the exercises too.'],
 
   ['walk', 'walk', 'out', 'out', 30, 'R', 1, 'Go for an evening walk', 'No destination needed. Leave the phone in your pocket.'],
   ['map', 'plane', 'out', 'out', 10, 'RE', 1, 'Explore a random place on the map', 'Close your eyes, put a finger on a map, and find out what is there.'],
@@ -81,6 +86,8 @@ const RAW = [
   ['sunset', 'sun', 'out', 'out', 15, 'R', 1, 'Watch the sunset properly', 'From start to finish, without doing anything else.'],
   ['birds', 'leaf', 'out', 'out', 15, 'RL', 1, 'Count birds from a window', 'Write down every kind you see in fifteen minutes.'],
   ['newplace', 'boat', 'out', 'out', 120, 'HE', 1, 'Visit somewhere new in your own city', 'A park, a museum, a market or a street you always pass.'],
+  ['window', 'leaf', 'out', 'out', 5, 'R', 1, 'Look out of the window for a while', 'Find three things you have never noticed before.'],
+  ['errand', 'walk', 'out', 'out', 30, 'PR', 1, 'Run one errand on foot', 'Take the longer way back.'],
 
   ['chess', 'chess', 'play', 'games', 15, 'EH', 1, 'Play a casual game of chess', 'Nobody is keeping score.'],
   ['sport', 'shuttle', 'move', 'games', 60, 'EH', 1, 'Play a sport you love, or try a new one', 'An old favourite, one you want to get better at, or one you have never played.'],
@@ -88,12 +95,17 @@ const RAW = [
   ['crossword', 'puzzle', 'play', 'games', 15, 'HRL', 1, 'Do a small crossword', 'Guessing wildly is allowed.'],
   ['cards', 'dice', 'play', 'games', 30, 'E', 1, 'Play a card game with someone', 'Teach them one they do not know.'],
   ['jigsaw', 'puzzle', 'play', 'games', 60, 'RH', 0, 'Do a jigsaw puzzle', 'Edges first, or be brave and start in the middle.', { mode: 'percent' }],
+  ['riddle', 'puzzle', 'play', 'games', 5, 'HE', 1, 'Solve one riddle', 'No looking at the answer until you have made a proper guess.'],
+  ['twister', 'talk', 'word', 'games', 5, 'EH', 1, 'Master a tongue twister', 'Try “red lorry, yellow lorry” five times, fast.'],
+  ['one-leg', 'sun', 'move', 'games', 5, 'HE', 1, 'Balance on one leg with your eyes closed', 'Harder than it sounds. Stand near a wall.'],
+  ['countries', 'plane', 'mind', 'games', 5, 'HL', 1, 'Name a country for every letter', 'Nobody has one for X, so skip that.'],
 
   ['dance', 'dance', 'music', 'music', 5, 'E', 1, 'Dance to one song', 'Door closed, volume up.'],
   ['choreo', 'dance', 'music', 'music', 30, 'CEH', 0, 'Learn a dance from a film song', 'Eight counts at a time.', { mode: 'percent' }],
   ['album', 'music', 'music', 'music', 60, 'RE', 1, 'Listen to a whole album', 'In order, lying down, doing nothing else.'],
   ['playlist', 'music', 'music', 'music', 15, 'CE', 1, 'Make a playlist for one mood', 'Rainy evening, long drive, cooking alone. Ten songs.'],
   ['genre', 'guitar', 'music', 'music', 15, 'LE', 1, 'Try a kind of music you never play', 'Three songs before you decide.'],
+  ['one-song', 'music', 'music', 'music', 5, 'RE', 1, 'Listen to one song with your eyes closed', 'Pick out an instrument you never noticed before.'],
 
   ['coding', 'code', 'mind', 'science', 30, 'HL', 1, 'Crack one random coding puzzle', 'Just one.'],
   ['fun-maths', 'sum', 'mind', 'science', 15, 'HL', 1, 'Solve one fun maths problem', 'A riddle, a proof or a nice integral. Pick one that makes you curious.'],
@@ -101,17 +113,23 @@ const RAW = [
   ['constellation', 'star', 'mind', 'science', 15, 'RL', 0, 'Find Orion in the sky', 'Look for three stars in a straight line. That is his belt.'],
   ['blackhole', 'star', 'mind', 'science', 15, 'L', 0, 'Find out what happens near a black hole', 'Start with why time slows down there.'],
   ['python', 'code', 'mind', 'science', 30, 'LP', 0, 'Learn a little Python', 'Write a program that picks your dinner.', { mode: 'percent' }],
+  ['how-works', 'flask', 'mind', 'science', 5, 'LP', 1, 'Find out how one everyday thing works', 'A zip, a fridge, a ballpoint pen.'],
+  ['head-sums', 'sum', 'mind', 'science', 5, 'HP', 1, 'Do ten sums in your head', 'Make each one slightly harder than the last.'],
 
   ['mug', 'cup', 'food', 'cook', 10, 'CE', 1, 'Make a mug cake', 'A small cake in a few minutes. Take it out before it looks done.'],
   ['chai', 'cup', 'food', 'cook', 15, 'RC', 1, 'Make a really good cup of chai', 'Crush the ginger and cardamom fresh.'],
   ['newrecipe', 'pot', 'food', 'cook', 60, 'CHP', 1, 'Cook something you have never made', 'Choose a dish you usually order.'],
   ['pasta', 'pot', 'food', 'cook', 30, 'CP', 1, 'Make pasta sauce from scratch', 'Tomatoes, garlic, patience.'],
   ['familyrecipe', 'pot', 'food', 'cook', 60, 'CL', 0, 'Learn a family recipe', 'Ask for the real measurements. You may not get them.'],
+  ['meal-plan', 'pot', 'food', 'cook', 15, 'P', 1, 'Plan a few meals', 'Three dinners is plenty. Write down what you need to buy.'],
+  ['cook-ahead', 'pot', 'food', 'cook', 60, 'PC', 1, 'Cook something for tomorrow', 'You will be very pleased with yourself at lunch.'],
 
   ['oneobject', 'camera', 'art', 'photo', 10, 'CH', 1, 'Photograph one object ten ways', 'Change the angle, the light or the distance each time.'],
   ['shadows', 'camera', 'art', 'photo', 15, 'CR', 1, 'Look for good shadows', 'Late afternoon light works best.'],
   ['colourwalk', 'camera', 'art', 'photo', 30, 'CR', 1, 'Take a one-colour photo walk', 'Choose a colour and photograph only that.'],
   ['album-sort', 'camera', 'art', 'photo', 30, 'PR', 1, 'Make an album of your best photos', 'Pick twenty from this year and let the rest be.'],
+  ['one-photo', 'camera', 'art', 'photo', 5, 'CR', 1, 'Take one photo you really like', 'Of anything within ten steps of where you are.'],
+  ['clear-photos', 'camera', 'rest', 'photo', 5, 'P', 1, 'Delete twenty photos you do not need', 'Blurry ones and old screenshots go first.'],
 
   ['sixword', 'pen', 'word', 'make', 5, 'C', 1, 'Write a story in six words', 'It is harder and more fun than it sounds.'],
   ['letter', 'pen', 'word', 'make', 15, 'CR', 1, 'Write someone a letter', 'On paper. You can decide later whether to send it.'],
@@ -119,12 +137,16 @@ const RAW = [
   ['collage', 'clip', 'art', 'make', 30, 'CR', 1, 'Make a collage from scraps', 'Tickets, wrappers, old magazines, one good glue stick.'],
   ['journal', 'pen', 'word', 'make', 10, 'CR', 1, 'Write about one good thing from today', 'Small things count.'],
   ['room', 'sun', 'art', 'make', 30, 'PC', 1, 'Rearrange one corner of your room', 'A shelf or a desk is enough.'],
+  ['rhyme', 'pen', 'word', 'make', 5, 'CE', 1, 'Write a two-line rhyme', 'About the last thing you ate.'],
+  ['circles', 'brush', 'art', 'make', 5, 'CH', 1, 'Turn ten circles into ten things', 'A sun, a pizza, a suspicious cat. Seven more to go.'],
+  ['fix', 'clip', 'art', 'make', 30, 'PCH', 1, 'Fix something small', 'A loose button, a wobbly chair, a torn page.'],
 
   ['volcano', 'flask', 'mind', 'lab', 15, 'LE', 0, 'Make a kitchen volcano', 'Baking soda, vinegar and a tray underneath.'],
   ['pepper', 'flask', 'mind', 'lab', 5, 'LE', 0, 'Make pepper run away', 'Sprinkle pepper on water, then touch it with a soapy finger.'],
   ['celery', 'leaf', 'mind', 'lab', 5, 'LR', 0, 'Change the colour of a flower', 'Stand a white flower in water with food colouring and check it tomorrow.'],
   ['glider', 'plane', 'mind', 'lab', 10, 'LEH', 1, 'Find the best paper plane', 'Fold three designs and test which goes furthest.'],
   ['ink', 'pen', 'mind', 'lab', 15, 'LE', 0, 'Write with invisible ink', 'Lemon juice on paper. Warm it near a lamp to read it.'],
+  ['tower', 'flask', 'play', 'lab', 5, 'CEH', 1, 'Build a tower from things on your desk', 'As tall as it will go before it falls.'],
 
   ['origami', 'plane', 'art', 'odd', 15, 'CRL', 1, 'Fold an origami crane', 'The first one always looks a bit tired.'],
   ['embroidery', 'bloom', 'art', 'odd', 30, 'CR', 0, 'Embroider a tiny flower', 'On a tote bag, a pocket or an old handkerchief.'],
@@ -132,6 +154,8 @@ const RAW = [
   ['press', 'leaf', 'art', 'odd', 10, 'CR', 1, 'Press some flowers', 'Put them between two sheets of paper inside a heavy book.'],
   ['cloud', 'boat', 'out', 'odd', 10, 'RL', 1, 'Learn the names of three clouds', 'Cumulus, cirrus, stratus. Then go and look for them.'],
   ['yoyo', 'dice', 'play', 'odd', 15, 'EH', 1, 'Learn a coin trick', 'Make a coin disappear, then annoy your family with it.'],
+  ['other-hand', 'pen', 'art', 'odd', 5, 'CEH', 1, 'Write your name with your other hand', 'Then try to make it look beautiful.'],
+  ['shadow', 'moon', 'art', 'odd', 5, 'CE', 1, 'Make shadow animals on the wall', 'One lamp, two hands, one questionable rabbit.'],
 
   ['nap', 'moon', 'rest', 'self', 20, 'R', 1, 'Take a nap', 'Twenty minutes, curtains closed.'],
   ['stretch', 'sun', 'rest', 'self', 10, 'RP', 1, 'Stretch for ten minutes', 'Neck, shoulders, back. Go slowly.'],
@@ -139,6 +163,17 @@ const RAW = [
   ['call', 'heart', 'rest', 'self', 15, 'RE', 1, 'Call someone you miss', 'You do not need a reason.'],
   ['face', 'bloom', 'rest', 'self', 15, 'R', 1, 'Do a face mask', 'Lie down until it is time to wash it off.'],
   ['desk', 'sun', 'rest', 'self', 10, 'P', 1, 'Tidy one small thing', 'One drawer. Not the whole room.'],
+  ['breaths', 'cup', 'rest', 'self', 5, 'R', 1, 'Take ten slow breaths', 'Breathe out for a little longer than you breathe in.'],
+  ['shoulders', 'sun', 'rest', 'self', 5, 'RP', 1, 'Loosen your neck and shoulders', 'Roll them slowly, then drop them away from your ears.'],
+  ['plants', 'leaf', 'rest', 'self', 5, 'RP', 1, 'Look after a plant', 'Water it, turn it to the light, take off the dry leaves.'],
+  ['forward', 'plane', 'rest', 'self', 5, 'RP', 1, 'Plan one thing to look forward to', 'Something small this week is enough.'],
+  ['workout', 'sun', 'move', 'self', 5, 'HP', 1, 'Do a five-minute workout', 'Squats, a plank, and some dramatic breathing.'],
+  ['bag', 'spark', 'rest', 'self', 5, 'P', 1, 'Empty your bag', 'Expect at least one receipt from another era.'],
+  ['reply', 'heart', 'rest', 'self', 5, 'P', 1, 'Reply to that one message', 'The one you keep meaning to answer.'],
+  ['shelf', 'book', 'rest', 'self', 30, 'P', 1, 'Sort out one shelf', 'Take everything off, wipe it, and put back only what belongs there.'],
+  ['give-away', 'heart', 'rest', 'self', 30, 'P', 1, 'Find five things to give away', 'Clothes, books, that mug you never use.'],
+  ['notes', 'pen', 'rest', 'self', 15, 'P', 1, 'Tidy up your notes', 'Delete the ones that no longer make any sense.'],
+  ['spending', 'dice', 'rest', 'self', 15, 'P', 1, 'Look over your spending', 'Find one thing you can stop paying for.'],
 ];
 export const IDEAS = RAW.map(([id, pic, cat, topic, mins, moods, again, title, desc, extra = {}]) => ({ id, pic, cat, topic, mins, moods, again: !!again, title, desc, ...extra }));
 export const idea = id => IDEAS.find(i => i.id === id);
