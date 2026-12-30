@@ -27,6 +27,8 @@ const cleanAct = a => ({
   steps: arr(a.steps).map(s => ({ t: str(s?.t, 200), d: !!s?.d })).filter(s => s.t).slice(0, 60),
   made: num(a.made, Date.now()), begun: num(a.begun), touched: num(a.touched), shown: num(a.shown), hasCover: !!a.hasCover,
 });
+// Half-finished games and where each list of ideas had got to. Every game checks its own before using it.
+const cleanPlay = p => Object.fromEntries(Object.entries(p && typeof p === 'object' ? p : {}).filter(([k, v]) => /^[a-z\d]{1,20}$/.test(k) && v && typeof v === 'object' && JSON.stringify(v).length < 2e4));
 const clean = d => {
   d = d && typeof d === 'object' ? d : {};
   const p = d.me || {}, s = d.set || {};
@@ -41,7 +43,7 @@ const clean = d => {
     sess: arr(d.sess).map(x => ({ act: safeId(x.act), t: str(x.t, 120), c: safeId(x.c || 'rest'), at: num(x.at), ms: num(x.ms) })),
     hidden: arr(d.hidden).map(h => str(h, 40)),
     timer: d.timer && d.timer.act ? { act: safeId(d.timer.act), acc: num(d.timer.acc), on: num(d.timer.on) } : null,
-    left: num(d.left), greeted: str(d.greeted, 12), joke: str(d.joke, 12),
+    left: num(d.left), greeted: str(d.greeted, 12), joke: str(d.joke, 12), play: cleanPlay(d.play),
   };
 };
 

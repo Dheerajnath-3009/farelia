@@ -5,6 +5,8 @@ import { h, here, go, landing, on, growAll, closeSheet, toast, hush } from './sh
 import * as P from './pages.js';
 import * as Y from './play.js';
 import * as X from './more.js';
+import { doing } from './do.js';
+import './games.js';
 
 $('#defs').innerHTML = DEFS;
 const app = $('#app'), nav = $('#nav');
@@ -26,7 +28,7 @@ dark.addEventListener('change', theme);
 addEventListener('theme', theme);
 
 /* screens */
-const ROUTES = { home: P.home, things: P.things, favourites: P.favourites, a: P.activity, bored: Y.bored, surprise: Y.surprise, discover: Y.discover, garden: X.garden, collections: X.collections, c: X.collection, settings: X.settings, about: X.about };
+const ROUTES = { home: P.home, things: P.things, favourites: P.favourites, a: P.activity, bored: Y.bored, surprise: Y.surprise, do: doing, discover: Y.discover, garden: X.garden, collections: X.collections, c: X.collection, settings: X.settings, about: X.about };
 const TABS = [['home', 'Home', 'home'], ['things', 'My things', 'things'], ['bored', 'I’m bored', ''], ['discover', 'Discover', 'compass'], ['garden', 'Garden', 'garden']];
 const drawNav = tab => {
   const t = M.S.timer, a = t && M.act(t.act), at = here();
@@ -35,9 +37,9 @@ const drawNav = tab => {
 let opening = false, playing = false, waiting = false;
 const render = (arriving, fresh = arriving) => {
   P.stopOpening();
-  const [name, id] = here().split('/'), ready = M.S.ready, view = ready ? (ROUTES[name] || P.home) : P.hello;
-  if (arriving && ready) view(id).enter?.();
-  const v = view(id), y = arriving ? landing() : scrollY;
+  const [name, id, sub] = here().split('/'), ready = M.S.ready, view = ready ? (ROUTES[name] || P.home) : P.hello;
+  if (arriving && ready) view(id, sub).enter?.();
+  const v = view(id, sub), y = arriving ? landing() : scrollY;
   const rows = $$('.scroller,.chips.one', app).map(e => e.scrollLeft);
   const intro = opening && ready && (name === 'home' || view === P.home) && !calm();
   opening = false;

@@ -3,7 +3,7 @@ import { $, $$, calm, ui, pic, flower, sprig, butterfly, homeScene, hills, flutt
 import { pickJoke, playJoke } from './jokes.js';
 import * as D from './data.js';
 import * as M from './store.js';
-import { h, buzz, toast, sheet, closeSheet, ask, go, swap, tile, heart, badge, vineFor, meta, card, top, empty, chips, refresh, on, isApple, installed, here, back } from './shell.js';
+import { h, buzz, toast, sheet, closeSheet, ask, go, swap, tile, heart, badge, vineFor, meta, card, top, empty, chips, refresh, on, isApple, installed, here, back, need, enterAct } from './shell.js';
 
 const S = () => M.S;
 const A = el => M.act(el.dataset.id);
@@ -310,14 +310,14 @@ export const activity = id => {
   const extra = [!show.timer && a.status !== 'archived' && ['timer', 'clock', 'Timer'], !show.notes && ['notes', 'note', 'Notes'], goal && !show.goal && ['goal', a.cat === 'mind' || a.cat === 'word' ? 'compass' : 'edit', a.cat === 'mind' || a.cat === 'word' ? 'Goal' : 'Ideas'], !show.links && ['links', 'link', 'Link'], a.mode === 'none' && ['mode', 'leaf', 'Progress'], !cols.length && ['cols', 'album', 'Collection'], a.cat === 'book' && !a.hasCover && ['cover', 'camera', 'Cover']].filter(Boolean);
   const main = {
     todo: `<button class="btn wide" data-do="begin" data-id="${a.id}">Start</button><button class="text" data-do="finish" data-id="${a.id}">I already did this</button>`,
-    doing: `<button class="btn wide" data-do="finish" data-id="${a.id}">I finished it</button><button class="text" data-do="set-aside" data-id="${a.id}">Set aside for now</button>`,
+    doing: D.playOf(a) ? `<button class="btn wide" data-do="play" data-id="${a.id}">Carry on</button><div class="row" style="justify-content:center"><button class="text" data-do="finish" data-id="${a.id}">I finished it</button><button class="text" data-do="set-aside" data-id="${a.id}">Set aside for now</button></div>` : `<button class="btn wide" data-do="finish" data-id="${a.id}">I finished it</button><button class="text" data-do="set-aside" data-id="${a.id}">Set aside for now</button>`,
     paused: `<button class="btn wide" data-do="begin" data-id="${a.id}">Carry on</button>`,
     done: `<button class="btn wide" data-do="redo" data-id="${a.id}">Do it again</button>`,
     archived: `<button class="btn wide" data-do="unarchive" data-id="${a.id}">Bring it back</button>`,
   }[a.status];
   return {
     html: `<div style="--c:${h(c.color)}"><div class="hero"><header class="top-bar"><button class="icon" data-do="back" aria-label="Back">${ui('back')}</button><span class="grow"></span>${heart(a)}<button class="icon" data-do="act-menu" data-id="${a.id}" aria-label="More">${ui('more')}</button></header><div class="art">${a.hasCover ? `<img src="${h(M.cover(a))}" alt="Cover of ${h(a.title)}">` : pic(a.pic)}</div>${hills()}</div>
-<div class="title" style="padding-bottom:0"><h1 style="overflow-wrap:anywhere">${h(a.title)}</h1>${a.author ? `<p>${h(a.author)}</p>` : ''}<div class="facts">${badge(a.status)}<span>${h(c.name)}</span>${a.mins ? `<span>${M.mins(a.mins)}</span>` : ''}${a.level ? `<span>${h(a.level)}</span>` : ''}</div>${a.desc ? `<p style="color:var(--ink);margin-top:14px;white-space:pre-line;overflow-wrap:anywhere">${h(a.desc)}</p>` : ''}${a.tags.length ? `<div class="tags">${a.tags.map(t => `<span>${h(t)}</span>`).join('')}</div>` : ''}</div></div>
+<div class="title" style="padding-bottom:0"><h1 style="overflow-wrap:anywhere">${h(a.title)}</h1>${a.author ? `<p>${h(a.author)}</p>` : ''}<div class="facts">${badge(a.status)}<span>${h(c.name)}</span>${a.mins ? `<span>${M.mins(a.mins)}</span>` : ''}${a.level ? `<span>${h(a.level)}</span>` : ''}</div>${a.desc ? `<p style="color:var(--ink);margin-top:14px;white-space:pre-line;overflow-wrap:anywhere">${h(a.desc)}</p>` : ''}${need(a) ? `<div style="margin-top:14px">${need(a)}</div>` : ''}${a.tags.length ? `<div class="tags">${a.tags.map(t => `<span>${h(t)}</span>`).join('')}</div>` : ''}</div></div>
 <div class="pad" style="margin-top:20px;display:grid;justify-items:center;gap:4px">${main}</div>
 ${show.timer ? timerPanel(a) : ''}${a.mode !== 'none' ? tracker(a) : ''}
 ${show.goal ? area(a, 'goal', ...goal) : ''}${show.notes ? area(a, 'notes', 'Notes', 'Anything you want to remember') : ''}
@@ -356,15 +356,16 @@ const pickCover = a => {
   };
   i.click();
 };
-on.back = back;
+on.back = () => back();
 on.bored = () => go('bored');
 on.fav = el => {
   const a = A(el);
   a.fav = !a.fav; M.save(); buzz();
   $$(`[data-do=fav][data-id="${a.id}"]`).forEach(b => { b.classList.toggle('on', a.fav); b.setAttribute('aria-pressed', a.fav); b.setAttribute('aria-label', a.fav ? 'Remove from favourites' : 'Add to favourites'); b.classList.remove('pop'); void b.offsetWidth; if (a.fav) b.classList.add('pop'); });
 };
-on.begin = el => { M.begin(A(el)); buzz([10, 40, 14]); refresh(); toast('Have fun.', 'Start a timer', () => { const a = A(el); if (a) { M.startTimer(a); refresh(); } }); };
-on.redo = el => { M.redo(A(el)); buzz(); refresh(); };
+on.play = el => { buzz(); enterAct(A(el)); };
+on.begin = el => { M.begin(A(el)); buzz([10, 40, 14]); if (D.playOf(A(el))) return enterAct(A(el)); refresh(); toast('Have fun.', 'Start a timer', () => { const a = A(el); if (a) { M.startTimer(a); refresh(); } }); };
+on.redo = el => { M.redo(A(el)); buzz(); if (D.playOf(A(el))) return enterAct(A(el)); refresh(); };
 on['set-aside'] = el => { const a = A(el); if (M.S.timer?.act === a.id) M.stopTimer(); a.status = 'paused'; a.touched = Date.now(); M.save(); refresh(); toast('Set aside. It will be here when you want it.'); };
 on.unarchive = el => { const a = A(el); a.status = a.was === 'archived' ? 'todo' : a.was; M.save(); refresh(); toast('It is back in your things.'); };
 let beforeFinish = null;

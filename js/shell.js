@@ -1,7 +1,7 @@
 // The parts every screen shares: text safety, sheets, toasts, touch feedback, moving between screens.
 import { $, $$, calm, ui, pic, butterfly, vine, growVine } from './art.js';
 import { S, cat, cover, progress, progressText, mins } from './store.js';
-import { STATUS } from './data.js';
+import { STATUS, needs, playOf } from './data.js';
 
 export const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const buzz = (p = 12) => { if (S.set.buzz) navigator.vibrate?.(p); };
@@ -58,8 +58,10 @@ let deep = 0;
 const spots = {};
 let goingBack = true;
 export const go = to => { if (to === here()) return scrollTo({ top: 0, behavior: 'smooth' }); spots[here()] = scrollY; goingBack = false; deep++; location.hash = '/' + to; };
+// Open a screen with another one behind it, so that Back lands there.
+export const through = (mid, to) => { if (here() !== mid) { spots[here()] = scrollY; deep++; history.pushState(null, '', '#/' + mid); } go(to); };
 export const swap = to => { goingBack = false; history.replaceState(null, '', '#/' + to); dispatchEvent(new HashChangeEvent('hashchange')); };
-export const back = () => { if (deep > 0) { deep--; history.back(); } else swap('home'); };
+export const back = (or = 'home') => { if (deep > 0) { deep--; history.back(); } else swap(or); };
 export const landing = () => { const y = goingBack ? spots[here()] || 0 : 0; goingBack = true; return y; };
 
 /* ---------- small building blocks ---------- */
@@ -73,6 +75,9 @@ const lastP = {};
 export const vineFor = a => { const p = progress(a), was = lastP[a.id] ?? 0; lastP[a.id] = p; return `<span data-vine="${p}">${vine(was)}</span>`; };
 export const growAll = root => requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-vine]', root).forEach(v => growVine(v.firstElementChild, +v.dataset.vine))));
 export const meta = a => [cat(a.cat).name, mins(a.mins).replace(/ /g, '\u00a0')].filter(Boolean).map(h).join(' · ');
+
+export const need = x => { const n = needs(x), k = playOf(x); return n ? `<span class="need">${ui('box')}Needs: ${h(n.replace(/^./, c => c.toLowerCase()))}</span>` : k ? `<span class="need in">${ui('play')}You can do it right here</span>` : ''; };
+export const enterAct = a => { const k = playOf(a); k ? through('a/' + a.id, `do/${k}/${a.id}`) : go('a/' + a.id); };
 
 export const card = (a, view = 'grid') => `<article class="card ${view}" style="--c:${h(cat(a.cat).color)}">
 <a href="#/a/${h(a.id)}" data-go="a/${h(a.id)}">${tile(a)}<span class="card-t"><b>${h(a.title)}</b><small>${meta(a)}</small>${a.desc && view === 'list' ? `<small class="clip">${h(a.desc)}</small>` : ''}${a.mode !== 'none' && progress(a) > 0 ? `<small class="prog"><i style="width:${progress(a)}%"></i></small><small>${h(progressText(a))}</small>` : a.status !== 'todo' ? badge(a.status) : ''}</span></a>${heart(a)}</article>`;

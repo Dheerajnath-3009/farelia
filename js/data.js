@@ -69,7 +69,7 @@ const RAW = [
   ['oldfilm', 'film', 'watch', 'watch', 120, 'ER', 1, 'Watch a film older than you', 'Ask someone in the family for their favourite.'],
   ['shorts', 'film', 'watch', 'watch', 15, 'ER', 1, 'Watch an animated short film', 'A whole story in under fifteen minutes.'],
 
-  ['new-words', 'talk', 'word', 'skills', 10, 'LH', 1, 'Learn a few words of a new language', 'Start with hello, thank you and how are you. Then try them on someone.', { mode: 'count', unit: 'words', total: 50 }],
+  ['new-words', 'talk', 'word', 'skills', 10, 'LH', 1, 'Learn a few words of a new language', 'Farelia picks a language for you, or you do. Then try the words on someone.'],
   ['calligraphy', 'pen', 'art', 'skills', 30, 'CR', 1, 'Practise calligraphy', 'Write one word ten times and circle the best one.'],
   ['knots', 'leaf', 'mind', 'skills', 10, 'LH', 0, 'Learn to tie a bowline knot', 'A loop that holds tight and still comes undone easily.'],
   ['juggle', 'dice', 'move', 'skills', 15, 'HE', 1, 'Learn to juggle', 'Start with two rolled-up socks. Socks do not roll under the bed.', { mode: 'percent' }],
@@ -93,10 +93,9 @@ const RAW = [
   ['sport', 'shuttle', 'move', 'games', 60, 'EH', 1, 'Play a sport you love, or try a new one', 'An old favourite, one you want to get better at, or one you have never played.'],
   ['sudoku', 'puzzle', 'play', 'games', 15, 'HR', 1, 'Solve a sudoku', 'Pick a level slightly above comfortable.'],
   ['crossword', 'puzzle', 'play', 'games', 15, 'HRL', 1, 'Do a small crossword', 'Guessing wildly is allowed.'],
-  ['cards', 'dice', 'play', 'games', 30, 'E', 1, 'Play a card game with someone', 'Teach them one they do not know.'],
-  ['jigsaw', 'puzzle', 'play', 'games', 60, 'RH', 0, 'Do a jigsaw puzzle', 'Edges first, or be brave and start in the middle.', { mode: 'percent' }],
+  ['jigsaw', 'puzzle', 'play', 'games', 60, 'RH', 0, 'Do a jigsaw puzzle', 'Edges first, or be brave and start in the middle.'],
   ['riddle', 'puzzle', 'play', 'games', 5, 'HE', 1, 'Solve one riddle', 'No looking at the answer until you have made a proper guess.'],
-  ['twister', 'talk', 'word', 'games', 5, 'EH', 1, 'Master a tongue twister', 'Try “red lorry, yellow lorry” five times, fast.'],
+  ['twister', 'talk', 'word', 'games', 5, 'EH', 1, 'Master a tongue twister', 'Long ones. Start slowly, then speed up.'],
   ['one-leg', 'sun', 'move', 'games', 5, 'HE', 1, 'Balance on one leg with your eyes closed', 'Harder than it sounds. Stand near a wall.'],
   ['countries', 'plane', 'mind', 'games', 5, 'HL', 1, 'Name a country for every letter', 'Nobody has one for X, so skip that.'],
 
@@ -177,6 +176,29 @@ const RAW = [
 ];
 export const IDEAS = RAW.map(([id, pic, cat, topic, mins, moods, again, title, desc, extra = {}]) => ({ id, pic, cat, topic, mins, moods, again: !!again, title, desc, ...extra }));
 export const idea = id => IDEAS.find(i => i.id === id);
+
+
+// Ideas that open inside Farelia, and the screen each one opens.
+const PLAY = {
+  sudoku: 'sudoku', chess: 'chess', crossword: 'crossword', riddle: 'riddles', countries: 'letters', twister: 'twisters', 'new-words': 'langs', thanks: 'thanks', 'new-word': 'words',
+  'fun-maths': 'maths', 'head-sums': 'sums', coding: 'coding', graph: 'curves', 'how-works': 'how', blackhole: 'space', shortcut: 'shortcuts', map: 'places', cloud: 'clouds', poem: 'poems',
+  'paint-flowers': 'flowers', 'paint-animal': 'animals', gradient: 'skies', sticky: 'doodles', mandala: 'mandalas', circles: 'round', cover: 'covers', blind: 'blinds', calligraphy: 'letters2',
+  oneobject: 'objects', shadows: 'shades', colourwalk: 'colours', 'one-photo': 'photos', playlist: 'playlists', genre: 'genres', sixword: 'sixwords', rhyme: 'rhymes', letter: 'people', journal: 'goods',
+  knots: 'knots', juggle: 'juggles', yoyo: 'coins', stretch: 'stretches', shoulders: 'necks', workout: 'workouts', breaths: 'breathe',
+};
+const TYPED = /^(?:play |do |solve )?(?:an? |some )?(?:quick |small |casual )?(?:game of )?(sudoku|chess|crossword|riddle)s?(?: puzzles?)?$/i;
+export const playOf = x => { const id = x.made ? x.from : x.id, m = !id && x.title?.trim().match(TYPED); return PLAY[id] || (m ? m[1].toLowerCase().replace('riddle', 'riddles') : ''); };
+// Ideas that need something you may not have to hand. Said before you choose, not after.
+const NEEDS = {
+  'paint-flowers': 'Paints and paper', 'paint-animal': 'Paints and paper', gradient: 'Paints and paper', palette: 'Paints or colour pencils', blind: 'Pen and paper', mandala: 'Pen and paper', sticky: 'Pen and a sticky note', calligraphy: 'Pen and paper', circles: 'Pen and paper', cover: 'Pens or paints, and paper', letter: 'Pen and paper', graph: 'Pen and paper', 'other-hand': 'Pen and paper', collage: 'Paper scraps, scissors and glue',
+  novel: 'A book', hobbit: 'The book', malgudi: 'The book', christie: 'The book', prince: 'The book', austen: 'The book', illusions: 'The book',
+  'start-show': 'Somewhere to watch it', sitcom: 'Somewhere to watch it', documentary: 'Somewhere to watch it', ghibli: 'Somewhere to watch it', oldfilm: 'Somewhere to watch it', shorts: 'Somewhere to watch it',
+  piano: 'An instrument', sign: 'A fingerspelling chart', lesson: 'A free lesson online', python: 'A computer, or a coding app', choreo: 'A video of the dance', album: 'Your music', genre: 'Your music', 'one-song': 'Your music', dance: 'Your music', playlist: 'Your music app',
+  knots: 'A shoelace or a cable', juggle: 'Three rolled-up socks', yoyo: 'A coin', cycle: 'A bicycle', sport: 'Whatever your sport needs', birds: 'A window, pen and paper', constellation: 'A clear, dark sky',
+  origami: 'Square paper and folding instructions', embroidery: 'Needle, thread and cloth', stones: 'A stone and some paint', press: 'Flowers and a heavy book', glider: 'A few sheets of paper', shadow: 'A lamp and a wall',
+  volcano: 'Baking soda and vinegar', pepper: 'Pepper, water and soap', celery: 'A white flower and food colouring', ink: 'Lemon juice, paper and a lamp', face: 'A face mask', mug: 'A mug and a microwave', chai: 'Tea, milk, ginger, cardamom', newrecipe: 'Ingredients', pasta: 'Tomatoes, garlic and pasta', 'cook-ahead': 'Ingredients', familyrecipe: 'Someone who knows the recipe', plants: 'A plant', fix: 'Something broken', cloud: 'A sky with clouds',
+};
+export const needs = x => NEEDS[x.made ? x.from : x.id] || '';
 
 export const STARTERS = ['paint-flowers', 'novel', 'walk', 'start-show', 'chess', 'nap', 'fun-maths', 'new-words', 'sitcom', 'sport', 'coding', 'origami', 'documentary', 'chai', 'map', 'playlist', 'sunset', 'sudoku', 'mug', 'oneobject', 'sixword', 'dance', 'stretch', 'glider'];
 

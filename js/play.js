@@ -2,7 +2,7 @@
 import { $, $$, calm, ui, pic, flower, sprig, butterfly, hills, flutter } from './art.js';
 import * as D from './data.js';
 import * as M from './store.js';
-import { h, buzz, toast, sheet, closeSheet, go, tile, heart, meta, top, empty, chips, refresh, on } from './shell.js';
+import { h, buzz, toast, sheet, closeSheet, go, tile, heart, meta, top, empty, chips, refresh, on, need, enterAct } from './shell.js';
 import { ideaRow } from './pages.js';
 
 /* skipping again and again earns one remark, once per visit */
@@ -11,7 +11,7 @@ const skipped = () => { if (++skips >= 5 && !said) { said = true; sayNow = true;
 const remark = () => sayNow ? `<p class="say" role="status">You’re thinking about this a little too much.</p>` : '';
 
 /* start or keep an idea from Discover */
-on['idea-start'] = el => { const a = M.addIdea(D.idea(el.dataset.id)); M.begin(a); skips = 0; buzz([10, 40, 14]); closeSheet(); go('a/' + a.id); };
+on['idea-start'] = el => { const a = M.addIdea(D.idea(el.dataset.id)); M.begin(a); skips = 0; buzz([10, 40, 14]); closeSheet(); enterAct(a); };
 on['idea-save'] = el => {
   const i = D.idea(el.dataset.id);
   if (M.owned(i)) return toast('Already in your things.');
@@ -21,7 +21,7 @@ on['idea-save'] = el => {
 on['idea-open'] = el => {
   const i = D.idea(el.dataset.id), own = M.S.acts.find(a => a.from === i.id && a.status !== 'archived');
   if (own) return go('a/' + own.id);
-  sheet(i.title, `<div class="big-tile">${tile(i)}</div><p>${h(i.desc)}</p>${i.author ? `<p class="soft">${h(i.author)}</p>` : ''}<p class="soft">${meta(i)}</p><div class="row two"><button class="btn quiet" data-do="idea-save" data-id="${i.id}">Save for later</button><button class="btn" data-do="idea-start" data-id="${i.id}">Start</button></div><button class="text" style="justify-content:center" data-do="idea-hide" data-id="${i.id}">Not interested</button>`);
+  sheet(i.title, `<div class="big-tile">${tile(i)}</div><p>${h(i.desc)}</p>${i.author ? `<p class="soft">${h(i.author)}</p>` : ''}<p class="soft">${meta(i)}</p>${need(i)}<div class="row two"><button class="btn quiet" data-do="idea-save" data-id="${i.id}">Save for later</button><button class="btn" data-do="idea-start" data-id="${i.id}">Start</button></div><button class="text" style="justify-content:center" data-do="idea-hide" data-id="${i.id}">Not interested</button>`);
 };
 on['idea-hide'] = el => { const id = el.dataset.id; M.S.hidden.push(id); M.save(); closeSheet(); refresh(); toast('You will not see that one again.', 'Undo', () => { M.S.hidden = M.S.hidden.filter(x => x !== id); M.save(); refresh(); }); };
 
@@ -34,7 +34,7 @@ const draw = () => {
   if (!list.length && seen.size) { seen = new Set(); list = M.recommend({ ...q, skip: seen }); }
   M.markShown(list);
 };
-const pickCard = r => `<article class="pick" data-key="${h(keyOf(r))}">${tile(r.x)}<div><h3>${h(r.x.title)}</h3><small class="soft">${meta(r.x)}</small>${r.x.desc ? `<p class="clip" style="-webkit-line-clamp:2">${h(r.x.desc)}</p>` : ''}</div><p class="why">${h(r.why)}</p><div class="row"><button class="btn small" data-do="pick-start" data-key="${h(keyOf(r))}">Start</button><button class="btn small quiet" data-do="pick-skip" data-key="${h(keyOf(r))}">Skip</button>${r.own ? heart(r.x) : `<button class="icon" data-do="idea-save" data-id="${r.x.id}" aria-label="Save for later">${ui(M.owned(r.x) ? 'check' : 'plus')}</button>`}</div></article>`;
+const pickCard = r => `<article class="pick" data-key="${h(keyOf(r))}">${tile(r.x)}<div><h3>${h(r.x.title)}</h3><small class="soft">${meta(r.x)}</small>${r.x.desc ? `<p class="clip" style="-webkit-line-clamp:2">${h(r.x.desc)}</p>` : ''}${need(r.x)}</div><p class="why">${h(r.why)}</p><div class="row"><button class="btn small" data-do="pick-start" data-key="${h(keyOf(r))}">Start</button><button class="btn small quiet" data-do="pick-skip" data-key="${h(keyOf(r))}">Skip</button>${r.own ? heart(r.x) : `<button class="icon" data-do="idea-save" data-id="${r.x.id}" aria-label="Save for later">${ui(M.owned(r.x) ? 'check' : 'plus')}</button>`}</div></article>`;
 const perchOn = el => { const b = $('#picker'); if (b && el) b.style.transform = `translate(${el.offsetLeft + el.offsetWidth - 66}px,${el.offsetTop - 26}px) rotate(12deg)`; };
 // The butterfly looks at each card, then settles on the best match.
 const choose = (tour = true) => {
@@ -72,9 +72,9 @@ on['pick-start'] = el => {
   const r = list.find(x => keyOf(x) === el.dataset.key), a = r.own ? M.act(r.x.id) : M.addIdea(r.x);
   M.begin(a); skips = 0; buzz([10, 40, 14]); stopPicking();
   const c = el.closest('.pick'), b = $('#picker');
-  if (calm()) return go('a/' + a.id);
+  if (calm()) return enterAct(a);
   flutter(b, 900, 140); perchOn(c); $$('.pick').forEach(x => { x.classList.toggle('chosen', x === c); if (x !== c) x.style.opacity = .25; });
-  setTimeout(() => go('a/' + a.id), 650);
+  setTimeout(() => enterAct(a), 650);
 };
 on['pick-skip'] = el => {
   const key = el.dataset.key, c = el.closest('.pick'), i = list.findIndex(r => keyOf(r) === key);
@@ -110,10 +110,10 @@ ${p.length || d ? `<div class="deck" id="deck" ${d ? '' : 'data-do="deal" role="
     },
   };
 };
-const faceOf = a => `${tile(a)}<h3>${h(a.title)}</h3><small class="soft">${meta(a)}</small>`;
+const faceOf = a => `${tile(a)}<h3>${h(a.title)}</h3><small class="soft">${meta(a)}</small>${need(a)}`;
 const afterDeal = a => `<div class="row" style="justify-content:center"><button class="btn" data-do="deck-start" data-id="${a.id}">Start</button><button class="btn quiet" data-do="again">${ui('shuffle')} Pick again</button>${heart(a)}</div><a class="text" href="#/a/${a.id}" data-go="a/${a.id}">See details</a>`;
 on['deck-any'] = () => { from = 'any'; refresh(); };
-on['deck-start'] = el => { const a = M.act(el.dataset.id); M.begin(a); skips = 0; buzz([10, 40, 14]); go('a/' + a.id); };
+on['deck-start'] = el => { const a = M.act(el.dataset.id); M.begin(a); skips = 0; buzz([10, 40, 14]); enterAct(a); };
 on.again = () => { skipped(); const told = sayNow; drawn = null; refresh(); if (told) scrollTo({ top: 0, behavior: 'smooth' }); else on.deal(); };
 on.deal = async () => {
   if (dealing) return;
@@ -141,6 +141,7 @@ on.deal = async () => {
 /* ---------- Discover: a few at a time, never an endless feed ---------- */
 let f = { topic: '', q: '', time: 0 }, page = 0;
 const N = 5, hue = { books: '#a779dc', art: '#f58a55', watch: '#dd5f4e', skills: '#48b3ae', out: '#9dbb45', games: '#8c97b2', music: '#e283a6', science: '#46b98a', cook: '#cf9350', photo: '#f4bf2a', make: '#f58a55', lab: '#5ab0ff', odd: '#a779dc', self: '#8dbf86' };
+const HERE = [['sudoku', 'Sudoku', 'puzzle'], ['chess', 'Chess', 'chess'], ['crossword', 'Crossword', 'pen'], ['riddle', 'Riddles', 'spark'], ['countries', 'Every letter', 'plane'], ['new-words', 'Languages', 'talk'], ['twister', 'Tongue twisters', 'talk'], ['fun-maths', 'Maths', 'sum'], ['coding', 'Coding', 'code'], ['poem', 'A poem', 'book']];
 const order = i => { let x = 7; for (const c of i.id + Math.floor(Date.now() / M.DAY)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x; };
 const matches = () => {
   const s = f.q.trim().toLowerCase(), likes = M.myCats();
@@ -157,6 +158,7 @@ export const discover = () => {
   return {
     tab: 'discover', html: `<div class="tab-top"><h1>Discover</h1><p>A few ideas at a time. Keep the ones you like.</p>${flower()}${hills()}</div>
 <section class="block" style="margin-top:14px"><div class="find">${ui('search')}<input id="dq" type="search" placeholder="Search ideas" aria-label="Search ideas" value="${h(f.q)}" autocomplete="off" enterkeyhint="search"></div><div class="chips one" id="dt" style="margin-top:12px">${[[0, 'Any time'], [5, '5 min'], [15, 'Up to 15 min'], [30, 'Up to 30 min'], [60, 'Up to 1 hour']].map(([v, w]) => `<label class="chip"><input type="radio" name="dt" value="${v}" ${f.time === v ? 'checked' : ''}><span>${w}</span></label>`).join('')}</div></section>
+${t || f.q ? '' : `<section class="block" style="margin-top:22px"><h2 style="margin-bottom:12px">Right here in Farelia</h2><div class="scroller here">${HERE.map(([id, n, p], i) => `<button data-do="idea-start" data-id="${id}" style="--c:${['#5ab0ff', '#8dbf86', '#f58a55', '#f4bf2a', '#48b3ae', '#a779dc', '#dd5f4e'][i % 7]}">${pic(p)}<b>${n}</b></button>`).join('')}</div></section>`}
 <section class="block" style="margin-top:20px"><div class="head"><h2>${t ? t[1] : f.q ? 'Found' : 'Picked for today'}</h2>${t ? `<button class="more" data-do="clear-ideas">All topics</button>` : ''}</div><div id="ideas">${ideas()}</div></section>
 <section class="block"><h2 style="margin-bottom:12px">Look by topic</h2><div class="topics">${D.TOPICS.filter(x => x[0] !== f.topic).map(([id, n, p]) => `<button class="topic" style="--c:${hue[id]}" data-do="topic" data-v="${id}">${pic(p)}${n}</button>`).join('')}</div></section>`,
     after(r) {

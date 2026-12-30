@@ -182,8 +182,40 @@ const q = await p.context().newPage(); await q.goto(base); assert.match(await q.
 const small = async () => {
 /* small phone, reduced motion */
 const p = await open('2026-12-29T09:00:00', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' }, seed);
-for (const r of ['home', 'things', 'bored', 'surprise', 'discover', 'garden', 'settings', 'about', 'a/n1']) { await nav(p, r); await wait(p, 250); await shot(p, 'small-' + r.replace('/', '-')); }
+for (const r of ['home', 'things', 'bored', 'surprise', 'discover', 'garden', 'settings', 'about', 'a/n1', 'do/crossword', 'do/langs', 'do/letters', 'do/coding']) { await nav(p, r); await wait(p, 250); await shot(p, 'small-' + r.replace('/', '-')); }
 await nav(p, 'surprise'); await p.click('#deck'); await wait(p, 200); assert.ok(await p.isVisible('text="Pick again"')); await p.context().close(); ok('small screen, reduced motion');
+};
+const doing = async () => {
+/* games: finish each one, leave half way, come back */
+const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [] }), play = async () => (await data(p)).play, again = async () => { await p.reload(); await wait(p, 500); };
+await nav(p, 'discover'); await wait(p, 400); await p.click('.here >> text="Sudoku"'); await p.click('text="Easy"'); await wait(p, 200);
+let s = (await play()).sudoku, i = [...s.p].indexOf('0'); await p.click(`#su [data-i="${i}"]`); await p.click(`.keys >> text="${s.s[i]}"`);
+await again(); assert.equal(await p.textContent(`#su [data-i="${i}"]`), s.s[i]); await shot(p, 'do-sudoku');
+await p.click('[aria-label=Back]'); await wait(p, 300); assert.match(p.url(), /#\/a\//); assert.ok(await p.isVisible('text="Carry on"')); await p.click('text="Carry on"');
+await p.click('text="Undo"'); await p.click('text="Hint"');
+for (const [k, c] of [...s.s].entries()) if ((await play()).sudoku.g[k] === '0') { await p.click(`#su [data-i="${k}"]`); await p.keyboard.press(c); }
+await p.waitForSelector('text="Solved"'); await shot(p, 'do-sudoku-end'); await p.click('text="I’m done"'); await wait(p, 600); assert.match(p.url(), /garden/); assert.equal((await data(p)).fins.at(-1).t, "Solve a sudoku"); ok('sudoku: play, come back, solve, hatch');
+await nav(p, 'do/crossword'); await wait(p, 400); await p.keyboard.type('Q'); await again(); assert.deepEqual(Object.values((await play()).crossword.f), ['Q']); await shot(p, 'do-crossword', 1);
+for (let n = 0; n < 14 && !await p.isVisible('.fin'); n++) { await p.click('text="Show the word"'); if (!await p.isVisible('.fin')) await p.click('[aria-label="Next clue"]'); }
+assert.ok(await p.isVisible('text="All filled in"')); const old = (await play()).crossword.put; await p.click('.fin [data-do=do-next]'); await wait(p, 200); assert.notDeepEqual((await play()).crossword.put, old); ok('crossword: type, come back, finish, another');
+await nav(p, 'do/chess'); await p.click('text="White"'); await wait(p, 200); await p.click('[data-q="20"]'); await p.click('[data-q="68"]'); assert.equal((await play()).chess.m.length, 0); await p.click('[data-q="20"]'); await p.click('[data-q="52"]');
+await p.waitForFunction(k => JSON.parse(localStorage[k]).play.chess.m.length === 2, key); await again(); await wait(p, 300); assert.equal((await play()).chess.m.length, 2); await shot(p, 'do-chess');
+await p.click('text="Take back"'); assert.equal((await play()).chess.m.length, 0);
+// One move from mate, then a pawn about to turn into something. Illegal saved moves are dropped.
+const set = v => p.evaluate(async v => { const M = await import(new URL('js/store.js', location.href)); const d = JSON.parse(M.snapshot()); Object.assign(d.play, v); M.restore(JSON.stringify(d)); }, v);
+await nav(p, 'home'); await set({ chess: { me: 1, m: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'] } }); await p.reload(); await nav(p, 'do/chess'); await wait(p, 400); await p.click('[data-q="71"]'); await p.click('[data-q="101"]'); await p.waitForSelector('text=You won'); await shot(p, 'do-chess-end');
+await nav(p, 'home'); await set({ chess: { me: 1, m: ['a2a4', 'b7b5', 'a4b5', 'a7a6', 'b5a6', 'c8b7', 'a6b7', 'h7h6', 'e1e8'] } }); await p.reload(); await nav(p, 'do/chess'); await wait(p, 400);
+await p.click('[data-q="97"]'); await p.click('[data-q="112"]'); await p.click('[aria-label=knight]'); await wait(p, 200); assert.equal((await play()).chess.m[8], 'b7a8n'); ok('chess: a reply, come back, take back, mate, promotion');
+await nav(p, 'do/letters'); await wait(p, 300); await p.fill('#li', 'Brazil'); await p.keyboard.press('Enter'); assert.match(await p.textContent('#lm'), /start with A/); await p.fill('#li', 'australa'); await p.keyboard.press('Enter'); await wait(p, 100);
+for (let n = 0; n < 24; n++) await p.click('text="Show me one"'); let g = (await play()).letters.got; assert.equal(Object.keys(g).length, 25); assert.equal(g.A, 'Australia'); assert.ok(await p.isVisible('text="Every single letter"')); await shot(p, 'do-letters', 1); ok('a country for every letter');
+for (const k of ['flowers', 'riddles', 'maths', 'coding', 'curves', 'twisters', 'words', 'langs', 'thanks', 'how', 'poems', 'places', 'workouts', 'knots', 'sums', 'breathe', 'nonsense']) { await nav(p, 'do/' + k); await wait(p, 120); for (let n = 0; n < 2; n++) if (await p.isVisible('[data-do=reveal]')) await p.click('[data-do=reveal]'); await shot(p, 'do-' + k, 1); }
+await nav(p, 'do/riddles'); const seen = new Set(); for (let n = 0; n < 20; n++) { seen.add(await p.textContent('.ask')); await p.click('text="Another"'); } assert.equal(seen.size, 20);
+await nav(p, 'do/langs'); await p.click('text="Choose a language"'); await p.click('dialog >> text="Korean"'); await wait(p, 400); assert.ok(await p.isVisible('text=안녕하세요')); ok('riddles do not repeat, choose a language');
+await nav(p, 'home'); await set({ sudoku: { p: 'x' }, chess: { me: 3, m: 5 }, crossword: { put: [{ w: 'ZZZ', x: 1, y: 1, d: 0 }], f: {} }, letters: { set: 'constructor' }, riddles: { n: 999 }, sums: { list: ['<b>'] } }); await p.reload();
+for (const k of ['sudoku', 'chess', 'crossword', 'letters', 'riddles', 'sums']) { await nav(p, 'do/' + k); await wait(p, 150); assert.ok(await p.isVisible('.do'), k); } await p.context().close(); ok('damaged games start again instead of breaking');
+const D = await import('../js/data.js'), K = await import('../js/decks.js'), X = await import('../js/crossword.js'), Q = await import('../js/sudoku.js'), own = ['sudoku', 'chess', 'crossword', 'letters', 'sums', 'breathe', 'jigsaw'];
+D.IDEAS.forEach(i => { const k = D.playOf(i); assert.ok(!k || K.DECKS[k] || own.includes(k), k); });
+for (let n = 0; n < 40; n++) { const z = Q.create(['easy', 'medium', 'hard'][n % 3]); assert.equal(Q.count([...z.p].map(Number), 2), 1); assert.ok(X.lay(X.build()).words.length > 8); } ok('puzzles made on the phone are sound');
 };
 const offline = async () => {
 /* offline */
@@ -196,7 +228,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();
