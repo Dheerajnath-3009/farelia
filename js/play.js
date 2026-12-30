@@ -141,7 +141,7 @@ on.deal = async () => {
 /* ---------- Discover: a few at a time, never an endless feed ---------- */
 let f = { topic: '', q: '', time: 0 }, page = 0;
 const N = 5, hue = { books: '#a779dc', art: '#f58a55', watch: '#dd5f4e', skills: '#48b3ae', out: '#9dbb45', games: '#8c97b2', music: '#e283a6', science: '#46b98a', cook: '#cf9350', photo: '#f4bf2a', make: '#f58a55', lab: '#5ab0ff', odd: '#a779dc', self: '#8dbf86' };
-const HERE = [['sudoku', 'Sudoku', 'puzzle'], ['chess', 'Chess', 'chess'], ['crossword', 'Crossword', 'pen'], ['riddle', 'Riddles', 'spark'], ['countries', 'Every letter', 'plane'], ['new-words', 'Languages', 'talk'], ['twister', 'Tongue twisters', 'talk'], ['fun-maths', 'Maths', 'sum'], ['coding', 'Coding', 'code'], ['poem', 'A poem', 'book']];
+const HERE = [['sudoku', 'Sudoku', 'puzzle'], ['chess', 'Chess', 'chess'], ['crossword', 'Crossword', 'pen'], ['jigsaw', 'Jigsaw', 'boat'], ['riddle', 'Riddles', 'spark'], ['countries', 'Every letter', 'plane'], ['new-words', 'Languages', 'talk'], ['twister', 'Tongue twisters', 'talk'], ['fun-maths', 'Maths', 'sum'], ['coding', 'Coding', 'code'], ['poem', 'A poem', 'book']];
 const order = i => { let x = 7; for (const c of i.id + Math.floor(Date.now() / M.DAY)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x; };
 const matches = () => {
   const s = f.q.trim().toLowerCase(), likes = M.myCats();

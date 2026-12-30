@@ -3,6 +3,7 @@ import { CATS, IDEAS, idea, INTERESTS, MOODS, STATUS } from './data.js';
 import { PICS, SPECIES_IDS } from './art.js';
 
 const KEY = 'farelia.v1', COVER = 'farelia.cover.';
+export const PHOTO = 'farelia.jigsaw'; // a photo chosen for the jigsaw. Too big for ordinary saves, and left out of backups
 export const DAY = 864e5;
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -75,6 +76,7 @@ export const importData = text => {
   const j = JSON.parse(text);
   if (j?.app !== 'farelia' || !j.data) throw new Error('not a backup');
   coverKeys().forEach(k => localStorage.removeItem(k));
+  localStorage.removeItem(PHOTO);
   S = clean(j.data); S.ready = true;
   const covers = j.covers || {};
   S.acts.forEach(a => {
@@ -84,7 +86,7 @@ export const importData = text => {
   });
   save();
 };
-export const wipe = () => { coverKeys().forEach(k => localStorage.removeItem(k)); localStorage.removeItem(KEY); S = clean(null); };
+export const wipe = () => { coverKeys().forEach(k => localStorage.removeItem(k)); localStorage.removeItem(KEY); localStorage.removeItem(PHOTO); S = clean(null); };
 
 /* ---------- lookups ---------- */
 export const cats = () => [...CATS, ...S.cats];

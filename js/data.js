@@ -93,7 +93,7 @@ const RAW = [
   ['sport', 'shuttle', 'move', 'games', 60, 'EH', 1, 'Play a sport you love, or try a new one', 'An old favourite, one you want to get better at, or one you have never played.'],
   ['sudoku', 'puzzle', 'play', 'games', 15, 'HR', 1, 'Solve a sudoku', 'Pick a level slightly above comfortable.'],
   ['crossword', 'puzzle', 'play', 'games', 15, 'HRL', 1, 'Do a small crossword', 'Guessing wildly is allowed.'],
-  ['jigsaw', 'puzzle', 'play', 'games', 60, 'RH', 0, 'Do a jigsaw puzzle', 'Edges first, or be brave and start in the middle.'],
+  ['jigsaw', 'puzzle', 'play', 'games', 60, 'RH', 0, 'Do a jigsaw puzzle', 'Pick a picture or use a photo of your own. Edges first, or be brave.'],
   ['riddle', 'puzzle', 'play', 'games', 5, 'HE', 1, 'Solve one riddle', 'No looking at the answer until you have made a proper guess.'],
   ['twister', 'talk', 'word', 'games', 5, 'EH', 1, 'Master a tongue twister', 'Long ones. Start slowly, then speed up.'],
   ['one-leg', 'sun', 'move', 'games', 5, 'HE', 1, 'Balance on one leg with your eyes closed', 'Harder than it sounds. Stand near a wall.'],
@@ -180,13 +180,13 @@ export const idea = id => IDEAS.find(i => i.id === id);
 
 // Ideas that open inside Farelia, and the screen each one opens.
 const PLAY = {
-  sudoku: 'sudoku', chess: 'chess', crossword: 'crossword', riddle: 'riddles', countries: 'letters', twister: 'twisters', 'new-words': 'langs', thanks: 'thanks', 'new-word': 'words',
+  sudoku: 'sudoku', chess: 'chess', crossword: 'crossword', jigsaw: 'jigsaw', riddle: 'riddles', countries: 'letters', twister: 'twisters', 'new-words': 'langs', thanks: 'thanks', 'new-word': 'words',
   'fun-maths': 'maths', 'head-sums': 'sums', coding: 'coding', graph: 'curves', 'how-works': 'how', blackhole: 'space', shortcut: 'shortcuts', map: 'places', cloud: 'clouds', poem: 'poems',
   'paint-flowers': 'flowers', 'paint-animal': 'animals', gradient: 'skies', sticky: 'doodles', mandala: 'mandalas', circles: 'round', cover: 'covers', blind: 'blinds', calligraphy: 'letters2',
   oneobject: 'objects', shadows: 'shades', colourwalk: 'colours', 'one-photo': 'photos', playlist: 'playlists', genre: 'genres', sixword: 'sixwords', rhyme: 'rhymes', letter: 'people', journal: 'goods',
   knots: 'knots', juggle: 'juggles', yoyo: 'coins', stretch: 'stretches', shoulders: 'necks', workout: 'workouts', breaths: 'breathe',
 };
-const TYPED = /^(?:play |do |solve )?(?:an? |some )?(?:quick |small |casual )?(?:game of )?(sudoku|chess|crossword|riddle)s?(?: puzzles?)?$/i;
+const TYPED = /^(?:play |do |solve )?(?:an? |some )?(?:quick |small |casual )?(?:game of )?(sudoku|chess|crossword|jigsaw|riddle)s?(?: puzzles?)?$/i;
 export const playOf = x => { const id = x.made ? x.from : x.id, m = !id && x.title?.trim().match(TYPED); return PLAY[id] || (m ? m[1].toLowerCase().replace('riddle', 'riddles') : ''); };
 // Ideas that need something you may not have to hand. Said before you choose, not after.
 const NEEDS = {
