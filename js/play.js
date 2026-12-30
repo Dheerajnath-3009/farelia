@@ -2,7 +2,7 @@
 import { $, $$, calm, ui, pic, flower, sprig, butterfly, hills, flutter } from './art.js';
 import * as D from './data.js';
 import * as M from './store.js';
-import { h, buzz, toast, sheet, closeSheet, go, tile, heart, meta, top, empty, chips, refresh, on, need, enterAct } from './shell.js';
+import { h, buzz, toast, sheet, closeSheet, go, tile, heart, meta, top, empty, chips, refresh, on, need, enterAct, returning } from './shell.js';
 import { ideaRow } from './pages.js';
 
 /* skipping again and again earns one remark, once per visit */
@@ -34,7 +34,19 @@ const draw = () => {
   if (!list.length && seen.size) { seen = new Set(); list = M.recommend({ ...q, skip: seen }); }
   M.markShown(list);
 };
-const pickCard = r => `<article class="pick" data-key="${h(keyOf(r))}">${tile(r.x)}<div><h3>${h(r.x.title)}</h3><small class="soft">${meta(r.x)}</small>${r.x.desc ? `<p class="clip" style="-webkit-line-clamp:2">${h(r.x.desc)}</p>` : ''}${need(r.x)}</div><p class="why">${h(r.why)}</p><div class="row"><button class="btn small" data-do="pick-start" data-key="${h(keyOf(r))}">Start</button><button class="btn small quiet" data-do="pick-skip" data-key="${h(keyOf(r))}">Skip</button>${r.own ? heart(r.x) : `<button class="icon" data-do="idea-save" data-id="${r.x.id}" aria-label="Save for later">${ui(M.owned(r.x) ? 'check' : 'plus')}</button>`}</div></article>`;
+// Coming back from one of the three: the same three are still here, brought up to date.
+let resumed = false;
+const enterBored = () => {
+  stopPicking(); resumed = returning() && q.step === 2 && list.length > 0;
+  if (!resumed) { q = { step: 0, mood: '', time: 0 }; seen = new Set(); list = []; return; }
+  list = list.map(r => {
+    const a = r.own ? M.act(r.x.id) : M.S.acts.find(a => a.from === r.x.id && a.status !== 'archived');
+    if (a) return ['todo', 'doing', 'paused'].includes(a.status) ? { ...r, own: true, x: a } : null;
+    return r.own || M.S.hidden.includes(r.x.id) ? null : r;
+  }).filter(Boolean);
+  if (list.length < 3) { const more = M.recommend({ ...q, skip: new Set([...seen, ...list.map(keyOf)]), n: 3 - list.length }); list.push(...more); M.markShown(more); }
+};
+const pickCard = r => `<article class="pick" data-key="${h(keyOf(r))}">${tile(r.x)}<div><h3>${h(r.x.title)}</h3><small class="soft">${meta(r.x)}</small>${r.x.desc ? `<p class="clip" style="-webkit-line-clamp:2">${h(r.x.desc)}</p>` : ''}${need(r.x)}</div><p class="why">${h(r.why)}</p><div class="row"><button class="btn small" data-do="pick-start" data-key="${h(keyOf(r))}">${r.own && r.x.status !== 'todo' ? 'Carry on' : 'Start'}</button><button class="btn small quiet" data-do="pick-skip" data-key="${h(keyOf(r))}">Skip</button>${r.own ? heart(r.x) : `<button class="icon" data-do="idea-save" data-id="${r.x.id}" aria-label="Save for later">${ui(M.owned(r.x) ? 'check' : 'plus')}</button>`}</div></article>`;
 const perchOn = el => { const b = $('#picker'); if (b && el) b.style.transform = `translate(${el.offsetLeft + el.offsetWidth - 66}px,${el.offsetTop - 26}px) rotate(12deg)`; };
 // The butterfly looks at each card, then settles on the best match.
 const choose = (tour = true) => {
@@ -48,19 +60,18 @@ const choose = (tour = true) => {
 };
 export const bored = () => {
   const head = `<header class="top-bar"><button class="icon" data-do="bored-back" aria-label="Back">${ui('back')}</button><span class="grow"></span>${q.step < 2 ? `<button class="text" data-do="bored-skip">Skip</button>` : ''}</header>`;
-  if (q.step === 0) return { bare: true, html: `<div class="flow">${head}<div class="title"><h1>What are you in the mood for?</h1></div><div class="moods">${D.MOODS.map(m => `<button class="mood" data-do="mood" data-v="${m.id}">${pic(m.pic)}${m.name}</button>`).join('')}<button class="mood any" data-do="mood" data-v="">${pic('spark')}Surprise me</button></div></div>`, enter: resetBored };
-  if (q.step === 1) return { bare: true, html: `<div class="flow">${head}<div class="title"><h1>How long have you got?</h1></div><div class="times">${D.TIMES.map(([v, t]) => `<button class="time ${v && v === M.S.me.time ? 'usual' : ''}" data-do="time" data-v="${v}">${t}</button>`).join('')}</div>${sprig()}</div>`, enter: resetBored };
+  if (q.step === 0) return { bare: true, html: `<div class="flow">${head}<div class="title"><h1>What are you in the mood for?</h1></div><div class="moods">${D.MOODS.map(m => `<button class="mood" data-do="mood" data-v="${m.id}">${pic(m.pic)}${m.name}</button>`).join('')}<button class="mood any" data-do="mood" data-v="">${pic('spark')}Surprise me</button></div></div>`, enter: enterBored };
+  if (q.step === 1) return { bare: true, html: `<div class="flow">${head}<div class="title"><h1>How long have you got?</h1></div><div class="times">${D.TIMES.map(([v, t]) => `<button class="time ${v && v === M.S.me.time ? 'usual' : ''}" data-do="time" data-v="${v}">${t}</button>`).join('')}</div>${sprig()}</div>`, enter: enterBored };
   const say = remark(); sayNow = false;
   const note = [q.mood && D.MOODS.find(m => m.id === q.mood).short.replace(/^./, c => c.toUpperCase()), q.time && `up to ${M.mins(q.time)}`].filter(Boolean).join(', ');
   return {
-    bare: true, enter: resetBored,
+    bare: true, enter: enterBored,
     html: `<div class="flow">${head}${say || `<div class="title" style="padding-bottom:6px"><h1>${list.length > 1 ? 'How about one of these?' : list.length ? 'How about this?' : 'Nothing fits just now'}</h1>${note ? `<p>${h(note)}</p>` : ''}</div>`}
 ${list.length ? `<div class="picks">${list.map(pickCard).join('')}<div id="picker">${butterfly('blue')}</div></div><div class="foot"><button class="btn quiet" data-do="bored-more">${ui('shuffle')} Show me others</button><button class="text" data-do="bored-again">Change mood</button></div>`
       : empty(pic('cup'), 'Try a different mood or more time', 'Or add something new to choose from.', `<div class="row"><button class="btn" data-do="bored-again">Change mood</button><button class="btn quiet" data-do="add">Add something</button></div>`)}</div>`,
-    after(r, fresh) { const b = $('#picker', r); if (!b) return; if (fresh) { b.style.transform = `translate(${r.clientWidth * .4}px,-90px)`; choose(); } else { b.style.transition = 'none'; const c = $('.chosen', r) || $('.pick', r); c.classList.add('chosen'); perchOn(c); requestAnimationFrame(() => b.style.transition = ''); } },
+    after(r, fresh) { const b = $('#picker', r); if (!b) return; if (fresh && !resumed) { b.style.transform = `translate(${r.clientWidth * .4}px,-90px)`; choose(); } else { b.style.transition = 'none'; const c = $('.chosen', r) || $('.pick', r); c.classList.add('chosen'); perchOn(c); requestAnimationFrame(() => b.style.transition = ''); resumed = false; } },
   };
 };
-const resetBored = () => { q = { step: 0, mood: '', time: 0 }; seen = new Set(); list = []; stopPicking(); };
 const step = n => { q.step = n; scrollTo(0, 0); dispatchEvent(new Event('entered')); };
 on.mood = el => { q.mood = el.dataset.v; buzz(); step(1); };
 on.time = el => { q.time = +el.dataset.v; buzz(); draw(); step(2); };
@@ -79,12 +90,14 @@ on['pick-start'] = el => {
 on['pick-skip'] = el => {
   const key = el.dataset.key, c = el.closest('.pick'), i = list.findIndex(r => keyOf(r) === key);
   if (i < 0) return;
-  stopPicking(); seen.add(key); skipped(); buzz(8); c.classList.add('gone');
+  stopPicking(); seen.add(key); M.letRest(key); skipped(); buzz(8); c.classList.add('gone');
+  const r = list[i]; if (r.own) toast('Skipped for a few days.'); else toast('Skipped for a few days.', 'Not interested', () => on['idea-hide']({ dataset: { id: r.x.id } }));
   const next = M.recommend({ ...q, skip: new Set([...seen, ...list.map(keyOf)]), n: 1 })[0];
   setTimeout(() => {
-    list.splice(i, 1, ...(next ? [next] : []));
+    const at = list.indexOf(r); if (at < 0) return;
+    list.splice(at, 1, ...(next ? [next] : []));
     if (next) M.markShown([next]);
-    if (sayNow || !list.length) { refresh(); return scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
+    if (sayNow || !list.length || !c.isConnected) { refresh(); return scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); }
     if (next) { c.insertAdjacentHTML('afterend', pickCard(next)); c.nextElementSibling.animate([{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: calm() ? 1 : 500, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
     c.remove(); choose(false);
   }, calm() ? 0 : 340);

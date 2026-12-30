@@ -130,8 +130,8 @@ let ideaShift = 0;
 const daySeed = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / M.DAY);
 const freshIdeas = f => D.IDEAS.filter(i => !M.owned(i) && !S().hidden.includes(i.id) && f(i));
 export const home = () => {
-  const s = S(), live = M.alive(), doing = live.filter(a => a.status === 'doing').sort((a, b) => b.touched - a.touched), likes = M.myCats();
-  const mine = [...live.filter(a => a.fav), ...live.filter(a => !a.fav)].filter(a => a.status !== 'doing').slice(0, 8);
+  const s = S(), live = M.alive(), doing = live.filter(a => a.status === 'doing').sort((a, b) => b.touched - a.touched), likes = M.myCats(), aside = live.filter(a => a.status === 'paused').sort((a, b) => b.touched - a.touched);
+  const mine = [...live.filter(a => a.fav), ...live.filter(a => !a.fav)].filter(a => a.status === 'todo' || a.status === 'done').slice(0, 8);
   const small = freshIdeas(i => i.mins && i.mins <= 15), today = small[(daySeed() * 7 + ideaShift) % (small.length || 1)];
   const liked = freshIdeas(i => likes.has(i.cat) && i !== today), pool = liked.length ? liked : freshIdeas(i => i !== today), like = pool[(daySeed() * 5) % (pool.length || 1)];
   const w = wander && M.act(wander);
@@ -141,6 +141,7 @@ export const home = () => {
 <button class="bored" data-do="bored"><b>I’m bored. Give me something to do.</b><span>Three ideas, a few seconds.</span>${flower()}</button>
 ${w && w.status === 'doing' ? `<div class="wander">${butterfly('blue', 'breathe')}<div><b>There you are. Wandered off again?</b><a href="#/a/${w.id}" data-go="a/${w.id}">Back to ${h(w.title)}</a></div></div>` : ''}
 ${doing.length ? `<section class="block"><div class="head"><h2>Carry on</h2>${doing.length > 2 ? `<a class="more" href="#/things" data-do="see-doing">All ${doing.length}</a>` : ''}</div>${doing.slice(0, 2).map(a => `<a class="ticket" style="--c:${h(M.cat(a.cat).color)}" href="#/a/${a.id}" data-go="a/${a.id}">${tile(a)}<span class="grow"><b>${h(a.title)}</b>${a.mode !== 'none' ? `${vineFor(a)}<small>${h(M.progressText(a))}</small>` : `<small>Started ${M.nice(a.begun).toLowerCase()}</small>`}</span></a>`).join('')}</section>` : ''}
+${aside.length ? `<button class="aside" ${aside.length > 1 ? 'data-do="see-paused"' : `data-go="a/${aside[0].id}"`}>${ui('pause')}<span><b>Paused</b> ${aside.length > 1 ? `${aside.length} things` : h(aside[0].title)}</span>${ui('next')}</button>` : ''}
 ${mine.length ? `<section class="block"><div class="head"><h2>Your little collection</h2><a class="more" href="#/things" data-go="things">See all</a></div><div class="scroller">${mine.map(a => card(a)).join('')}</div></section>`
     : !live.length ? empty(sprig(), 'Nothing here yet', 'Add one thing you have been meaning to do, or borrow an idea.', `<div class="row"><button class="btn" data-do="add">Add something</button><a class="btn quiet" href="#/discover" data-go="discover">Discover</a></div>`) : ''}
 <section class="block"><div class="petals">
@@ -153,6 +154,7 @@ ${!installed() && !s.set.noInstall ? `<section class="block"><div class="panel" 
 };
 on['another-idea'] = () => { ideaShift++; refresh(); };
 on['no-install'] = () => { S().set.noInstall = true; M.save(); refresh(); };
+on['see-paused'] = () => { Object.assign(filter, blank(), { status: 'paused' }); go('things'); };
 on['see-doing'] = () => { filter.status = 'doing'; go('things'); };
 
 /* ---------- library ---------- */

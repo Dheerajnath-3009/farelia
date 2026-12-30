@@ -9,6 +9,7 @@ export const state = k => M.S.play[k];
 export const keep = (k, v) => { M.S.play[k] = v; M.save(); return v; };
 export const drop = k => { delete M.S.play[k]; M.save(); };
 export const SCREENS = {}; // kind: () => ({ title, right, html, foot, after })
+export const HOW = {}; // kind: () => how to play it
 const kindNow = () => here().split('/')[1];
 
 export const ends = (again = 'Another') => `<div class="do-end"><button class="btn quiet" data-do="do-next">${ui('shuffle')} ${again}</button><button class="btn" data-do="do-done">I’m done</button></div>`;
@@ -24,7 +25,9 @@ export const doing = kind => {
   leave();
   const deck = DECKS[kind], v = SCREENS[kind]?.() || (deck && deckView(kind, deck));
   if (!v) return { html: `<header class="top-bar"><button class="icon" data-do="do-back" aria-label="Back">${ui('back')}</button></header>` + empty(butterfly('blue'), 'Nothing here', 'That page does not exist.') };
-  return { bare: true, html: `<div class="do ${v.cls || ''}"><header class="top-bar"><button class="icon" data-do="do-back" aria-label="Back">${ui('back')}</button><h1 class="grow">${h(v.title)}</h1>${v.right || '<span style="width:44px"></span>'}</header>${v.html}</div>`, after: v.after };
+  // Under the game, or above anything long that follows it.
+  const how = HOW[kind] && v.right !== '' ? '<button class="text center-text" data-do="how">How to play</button>' : '', html = v.html.includes('<!--how-->') ? v.html.replace('<!--how-->', how) : v.html + how;
+  return { bare: true, html: `<div class="do ${v.cls || ''}"><header class="top-bar"><button class="icon" data-do="do-back" aria-label="Back">${ui('back')}</button><h1 class="grow">${h(v.title)}</h1>${v.right || '<span style="width:44px"></span>'}</header>${html}</div>`, after: v.after };
 };
 on['do-back'] = () => { const id = here().split('/')[2]; back(M.act(id) ? 'a/' + id : 'home'); };
 on['do-done'] = () => {

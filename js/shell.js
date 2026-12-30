@@ -62,6 +62,7 @@ export const go = to => { if (to === here()) return scrollTo({ top: 0, behavior:
 export const through = (mid, to) => { if (here() !== mid) { spots[here()] = scrollY; deep++; history.pushState(null, '', '#/' + mid); } go(to); };
 export const swap = to => { goingBack = false; history.replaceState(null, '', '#/' + to); dispatchEvent(new HashChangeEvent('hashchange')); };
 export const back = (or = 'home') => { if (deep > 0) { deep--; history.back(); } else swap(or); };
+export const returning = () => goingBack; // true while a screen is being drawn because of Back
 export const landing = () => { const y = goingBack ? spots[here()] || 0 : 0; goingBack = true; return y; };
 
 /* ---------- small building blocks ---------- */
@@ -80,7 +81,7 @@ export const need = x => { const n = needs(x), k = playOf(x); return n ? `<span 
 export const enterAct = a => { const k = playOf(a); k ? through('a/' + a.id, `do/${k}/${a.id}`) : go('a/' + a.id); };
 
 export const card = (a, view = 'grid') => `<article class="card ${view}" style="--c:${h(cat(a.cat).color)}">
-<a href="#/a/${h(a.id)}" data-go="a/${h(a.id)}">${tile(a)}<span class="card-t"><b>${h(a.title)}</b><small>${meta(a)}</small>${a.desc && view === 'list' ? `<small class="clip">${h(a.desc)}</small>` : ''}${a.mode !== 'none' && progress(a) > 0 ? `<small class="prog"><i style="width:${progress(a)}%"></i></small><small>${h(progressText(a))}</small>` : a.status !== 'todo' ? badge(a.status) : ''}</span></a>${heart(a)}</article>`;
+<a href="#/a/${h(a.id)}" data-go="a/${h(a.id)}">${tile(a)}<span class="card-t"><b>${h(a.title)}</b><small>${meta(a)}</small>${a.desc && view === 'list' ? `<small class="clip">${h(a.desc)}</small>` : ''}${a.mode !== 'none' && progress(a) > 0 ? `<small class="prog"><i style="width:${progress(a)}%"></i></small><small>${h(progressText(a))}</small>${a.status === 'paused' ? badge('paused') : ''}` : a.status !== 'todo' ? badge(a.status) : ''}</span></a>${heart(a)}</article>`;
 export const top = (title, right = '', sub = '') => `<header class="top-bar"><button class="icon" data-do="back" aria-label="Back">${ui('back')}</button><span class="grow"></span>${right}</header><div class="title"><h1>${h(title)}</h1>${sub ? `<p>${h(sub)}</p>` : ''}</div>`;
 export const empty = (art, title, text, buttons = '') => `<div class="empty">${art}<h2>${h(title)}</h2><p>${h(text)}</p>${buttons}</div>`;
 export const chips = (name, list, val, type = 'radio') => `<div class="chips">${list.map(([v, t, p]) => `<label class="chip"><input type="${type}" name="${name}" value="${h(v)}" ${(Array.isArray(val) ? val.includes(v) : String(val) === String(v)) ? 'checked' : ''}><span>${p ? pic(p) : ''}${h(t)}</span></label>`).join('')}</div>`;

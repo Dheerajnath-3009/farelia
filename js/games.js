@@ -75,7 +75,7 @@ const SHAPE = {
   6: 'M21 5h3v3h3v3h-3v3.5c1.5 1 2.3 2.5 2.5 4 3-3 10.5-2.5 11 3.5.3 4-3 7-6 9.5v7h-18v-7c-3-2.5-6.3-5.5-6-9.5.5-6 8-6.5 11-3.5.2-1.5 1-3 2.5-4V11h-3V8h3z',
 };
 const DETAIL = { 2: '<circle class="d" cx="16.5" cy="17" r="1.3"/>', 3: '<path class="l" d="M22.5 17v7M19 20.5h7"/>', 4: '<path class="l" d="M14.5 20h16M14.5 31h16"/>', 5: '<path class="l" d="M12 31.5h21"/><g class="b"><circle cx="7" cy="14" r="2.2"/><circle cx="15.5" cy="9" r="2.2"/><circle cx="29.5" cy="9" r="2.2"/><circle cx="38" cy="14" r="2.2"/><circle cx="22.5" cy="20" r="2.2"/></g>', 6: '<path class="l" d="M13.5 31.5h18"/>' };
-const man = p => { const k = Math.abs(p); return `<svg class="man ${p > 0 ? 'w' : 'k'}" viewBox="0 0 45 45" aria-hidden="true"><path d="${SHAPE[k]}"/>${DETAIL[k] || ''}</svg>`; };
+export const man = p => { const k = Math.abs(p); return `<svg class="man ${p > 0 ? 'w' : 'k'}" viewBox="0 0 45 45" aria-hidden="true"><path d="${SHAPE[k]}"/>${DETAIL[k] || ''}</svg>`; };
 const NAME = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 let G = null, past = [], from = -1, busy = false, turnTimer;
 const uci = m => C.name(m.f) + C.name(m.t) + (m.p ? ' pnbrqk'[m.p] : '');
@@ -211,7 +211,7 @@ SCREENS.crossword = () => {
   return {
     title: 'Crossword', right: done ? '' : fresh, cls: 'game',
     html: `<div class="cw" id="cw" style="--n:${L.W};--m:${L.H}" role="grid" aria-label="Crossword">${[...L.cells.keys()].map(k => `<button data-do="cw-cell" data-k="${k}" style="grid-area:${Math.floor(k / L.W) + 1}/${k % L.W + 1}">${L.num.has(k) ? `<small>${L.num.get(k)}</small>` : ''}<span></span></button>`).join('')}</div>
-${done ? fin('All filled in') : `<div class="cw-pad"><div class="clue"><button class="icon" data-do="cw-step" data-n="-1" aria-label="Previous clue">${ui('back')}</button><p id="clue" role="status"></p><button class="icon" data-do="cw-step" data-n="1" aria-label="Next clue">${ui('next')}</button></div><div class="abc">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r, i) => `<div>${[...r].map(c => `<button data-do="cw-key" data-c="${c}">${c}</button>`).join('')}${i === 2 ? `<button class="wide" data-do="cw-key" data-c="" aria-label="Delete">${ui('x')}</button>` : ''}</div>`).join('')}</div></div><div class="tools4 three"><button data-do="cw-check">${ui('check')}<span>Check</span></button><button data-do="cw-show" data-v="1">${ui('bulb')}<span>Show a letter</span></button><button data-do="cw-show">${ui('list')}<span>Show the word</span></button></div><section class="clues">${clues(0)}${clues(1)}</section>`}`,
+${done ? fin('All filled in') : `<div class="cw-pad"><div class="clue"><button class="icon" data-do="cw-step" data-n="-1" aria-label="Previous clue">${ui('back')}</button><p id="clue" role="status"></p><button class="icon" data-do="cw-step" data-n="1" aria-label="Next clue">${ui('next')}</button></div><div class="abc">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r, i) => `<div>${[...r].map(c => `<button data-do="cw-key" data-c="${c}">${c}</button>`).join('')}${i === 2 ? `<button class="wide" data-do="cw-key" data-c="" aria-label="Delete">${ui('x')}</button>` : ''}</div>`).join('')}</div></div><div class="tools4 three"><button data-do="cw-check">${ui('check')}<span>Check</span></button><button data-do="cw-show" data-v="1">${ui('bulb')}<span>Show a letter</span></button><button data-do="cw-show">${ui('list')}<span>Show the word</span></button></div><!--how--><section class="clues">${clues(0)}${clues(1)}</section>`}`,
     after() { paintCw(); },
   };
 };

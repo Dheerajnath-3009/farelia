@@ -8,6 +8,7 @@ import * as X from './more.js';
 import { doing } from './do.js';
 import './games.js';
 import './jigsaw.js';
+import './how.js';
 
 $('#defs').innerHTML = DEFS;
 const app = $('#app'), nav = $('#nav');

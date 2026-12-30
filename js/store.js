@@ -5,6 +5,7 @@ import { PICS, SPECIES_IDS } from './art.js';
 const KEY = 'farelia.v1', COVER = 'farelia.cover.';
 export const PHOTO = 'farelia.jigsaw'; // a photo chosen for the jigsaw. Too big for ordinary saves, and left out of backups
 export const DAY = 864e5;
+const REST = 4 * DAY; // how long something skipped stays away, unless nothing else fits
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const str = (v, n = 400) => typeof v === 'string' ? v.slice(0, n) : '';
@@ -43,6 +44,7 @@ const clean = d => {
     fins: arr(d.fins).map(f => ({ id: safeId(f.id), act: safeId(f.act), t: str(f.t, 120), c: safeId(f.c || 'rest'), fly: oneOf(f.fly, SPECIES_IDS, 'rest'), at: num(f.at, Date.now()) })).sort((a, b) => a.at - b.at),
     sess: arr(d.sess).map(x => ({ act: safeId(x.act), t: str(x.t, 120), c: safeId(x.c || 'rest'), at: num(x.at), ms: num(x.ms) })),
     hidden: arr(d.hidden).map(h => str(h, 40)),
+    rests: Object.fromEntries(Object.entries(d.rests && typeof d.rests === 'object' ? d.rests : {}).filter(([k, t]) => /^(i:)?[\w-]{1,40}$/.test(k) && Number.isFinite(t) && Date.now() - t < REST)),
     timer: d.timer && d.timer.act ? { act: safeId(d.timer.act), acc: num(d.timer.acc), on: num(d.timer.on) } : null,
     left: num(d.left), greeted: str(d.greeted, 12), joke: str(d.joke, 12), play: cleanPlay(d.play),
   };
@@ -106,7 +108,8 @@ export const addAct = f => {
 };
 export const addIdea = i => S.acts.find(a => a.from === i.id && a.status !== 'archived') || addAct({ ...i, id: undefined, from: i.id });
 export const owned = i => S.acts.some(a => a.from === i.id && a.status !== 'archived');
-export const begin = a => { a.status = 'doing'; a.begun = a.touched = Date.now(); save(); };
+export const letRest = key => { S.rests[key] = Date.now(); save(); };
+export const begin = a => { delete S.rests[a.id]; a.status = 'doing'; a.begun = a.touched = Date.now(); save(); };
 export const finish = a => {
   if (S.timer?.act === a.id) stopTimer();
   S.fins.push({ id: uid(), act: a.id, t: a.title, c: a.cat, fly: cat(a.cat).fly, at: Date.now() });
@@ -173,13 +176,13 @@ export const recommend = ({ mood = '', time = 0, skip = new Set(), n = 3 } = {})
     } else {
       why = [likes.has(x.cat) && `A new idea, because you like ${cat(x.cat).name.toLowerCase()}.`, moodName && `A new idea if you want ${moodName}.`, 'A new idea from Discover.'];
     }
-    return { x, own, s, why };
+    return { x, own, s, why, tired: now - (S.rests[own ? x.id : 'i:' + x.id] || 0) < REST };
   };
   const mine = S.acts.filter(a => ['todo', 'doing', 'paused'].includes(a.status)).map(a => rate(a, true)).filter(Boolean).sort((a, b) => b.s - a.s);
   const news = S.set.ideas ? IDEAS.filter(i => !owned(i) && !S.hidden.includes(i.id)).map(i => rate(i, false)).filter(Boolean).sort((a, b) => b.s - a.s) : [];
   const out = [];
   const take = (list, strict) => { for (const r of list) { if (out.length >= n) break; if (out.includes(r) || (strict && out.some(o => o.x.cat === r.x.cat))) continue; out.push(r); } };
-  take(mine, true); take(mine, false); take(news, true); take(news, false);
+  for (const t of [false, true]) { const m = mine.filter(r => r.tired === t), w = news.filter(r => r.tired === t); take(m, true); take(m, false); take(w, true); take(w, false); }
   // Give each card its own reason where there is more than one to choose from.
   const used = new Set();
   return out.map(r => { const l = r.why.filter(Boolean), why = l.find(w => !used.has(w)) || l[0]; used.add(why); return { ...r, why }; });

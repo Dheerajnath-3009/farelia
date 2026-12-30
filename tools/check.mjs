@@ -83,12 +83,36 @@ await nav(p, 'home'); await p.click('.bored'); await wait(p, 700); await shot(p,
 await wait(p, 4200); await shot(p, '15-ideas', 1); assert.equal((await p.$$('.pick')).length, 3); assert.equal((await p.$$('.pick.chosen')).length, 1);
 for (let i = 0; i < 5; i++) { assert.equal((await p.$$('.say')).length, 0); await p.click('.pick >> nth=0 >> text="Skip"'); await wait(p, 600); }
 await wait(p, 600); await shot(p, '16-five-skips'); assert.match(await p.textContent('.say'), /thinking about this a little too much/);
-await p.click('.pick >> nth=1 >> text="Start"'); await wait(p, 1500); assert.match(p.url(), /#\/a\//); ok('I’m bored: three ideas, one pick, remark after five skips');
+await p.click('.pick >> nth=1 >> [data-do=pick-start]'); await wait(p, 1500); assert.match(p.url(), /#\/a\//); ok('I’m bored: three ideas, one pick, remark after five skips');
 
 /* surprise deck */
 await nav(p, 'surprise'); await wait(p, 700); await shot(p, '17-deck'); await p.click('#deck'); await wait(p, 3400); await shot(p, '18-deck-open'); await p.click('text="Pick again"'); await wait(p, 3400); await p.click('text="See details"'); await wait(p, 400); assert.match(p.url(), /#\/a\//); ok('surprise deck');
 
 await p.context().close();
+};
+const roundOne = async () => {
+/* Back keeps the three ideas */
+const keys = p => p.$$eval('.pick', l => l.map(c => c.dataset.key)), titles = p => p.$$eval('.pick h3', l => l.map(c => c.textContent)), ask = async p => { await nav(p, 'home'); await p.click('.bored'); await wait(p, 300); await p.click('.mood >> text="Surprise me"'); await wait(p, 200); await p.click('.time >> text="30 min"'); await wait(p, 500); };
+const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [] });
+await ask(p); const three = await titles(p); assert.equal(three.length, 3); await p.click('.pick >> nth=1 >> [data-do=pick-start]'); await wait(p, 1400); assert.match(p.url(), /#\/(a|do)\//);
+while (!p.url().endsWith('#/bored')) { await p.goBack(); await wait(p, 400); } assert.deepEqual(await titles(p), three); assert.equal(await p.textContent('.pick >> nth=1 >> [data-do=pick-start]'), 'Carry on'); await wait(p, 1200); await shot(p, 'r1-back');
+await ask(p); assert.equal((await p.$$('.pick')).length, 3); // starting again asks again
+/* a skip lasts, and an idea can be turned down for good */
+const k = (await keys(p)).findIndex(x => x.startsWith('i:')), key = (await keys(p))[k]; await p.click(`.pick >> nth=${k} >> text="Skip"`); await wait(p, 600); await shot(p, 'r1-skip'); assert.ok((await data(p)).rests[key]); assert.equal((await p.$$('.pick')).length, 3);
+await p.reload(); await wait(p, 400); const later = d => p.evaluate(async ([key, d]) => { const M = await import(new URL('js/store.js', location.href)), t = Date.now; Date.now = () => t() + d * M.DAY; let n = 0; for (let i = 0; i < 60; i++) if (M.recommend({ n: 40 }).some(r => 'i:' + r.x.id === key)) n++; Date.now = t; return n; }, [key, d]);
+assert.equal(await later(1), 0, 'still resting'); assert.ok(await later(5) > 0, 'comes back');
+await ask(p); const i2 = (await keys(p)).findIndex(x => x.startsWith('i:')), id = (await keys(p))[i2].slice(2); await p.click(`.pick >> nth=${i2} >> text="Skip"`); await p.click('#toast button'); await wait(p, 700); assert.deepEqual((await data(p)).hidden, [id]); assert.equal((await p.$$('.pick')).length, 3); await p.click('#toast button'); await wait(p, 200); assert.deepEqual((await data(p)).hidden, []);
+/* everything skipped: they come round again rather than leaving nothing */
+assert.equal(await p.evaluate(async () => { const M = await import(new URL('js/store.js', location.href)); const D = await import(new URL('js/data.js', location.href)); D.IDEAS.forEach(i => M.letRest('i:' + i.id)); return M.recommend({ mood: 'R', time: 5 }).length; }), 3);
+await p.context().close();
+/* paused things are on Home and labelled */
+const z = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [...seed.acts.filter(a => a.status !== 'paused'), mk('z1', 'Knit a scarf', 'art', 'bloom', { status: 'paused', mode: 'percent', cur: 20 })] });
+await nav(z, 'home'); await wait(z, 500); assert.match(await z.textContent('.aside'), /Paused Knit a scarf/); await z.locator('.aside').scrollIntoViewIfNeeded(); await shot(z, 'r1-home'); await z.click('.aside'); await wait(z, 400); assert.match(z.url(), /a\/z1/);
+await z.evaluate(async () => { const M = await import(new URL('js/store.js', location.href)); M.act('n1').status = 'paused'; M.save(); }); await nav(z, 'home'); await z.click('.aside'); await wait(z, 400); assert.equal((await z.$$('.card')).length, 2); assert.equal((await z.$$('.card .s-paused')).length, 2); await shot(z, 'r1-paused');
+/* how to play */
+for (const g of ['sudoku', 'chess', 'crossword', 'jigsaw']) { await nav(z, 'do/' + g); await wait(z, 400); await shot(z, 'r1-start-' + g, 1); await z.click('text="How to play"'); await wait(z, 500); await shot(z, 'r1-how-' + g); await z.click('text="Got it"'); await wait(z, 350); assert.equal(await z.locator('dialog').count(), 0); }
+await nav(z, 'do/riddles'); assert.equal(await z.locator('text="How to play"').count(), 0);
+await z.context().close(); ok('Back keeps the ideas, skips last, paused is visible, how to play');
 };
 const collecting = async () => {
 const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [...seed.acts, ...[['Paint a flower','art','bloom'],['Take a nap','rest','moon'],['Watch a film','watch','film'],['Read a poem','book','book']].map(([t, c, k], i) => mk('m' + i, t, c, k, { mins: 20 }))].map(a => ({ ...a, fav: false })) });
@@ -291,7 +315,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small, appLike, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, roundOne, collecting, gardens, retired, variety, jokes, opening, small, appLike, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();
