@@ -1,5 +1,6 @@
 // First run, home, library, one activity, and the add and edit form.
 import { $, $$, calm, ui, pic, flower, sprig, butterfly, homeScene, hills, flutter, PICS } from './art.js';
+import { pickJoke, playJoke } from './jokes.js';
 import * as D from './data.js';
 import * as M from './store.js';
 import { h, buzz, toast, sheet, closeSheet, ask, go, swap, tile, heart, badge, vineFor, meta, card, top, empty, chips, refresh, on, isApple, installed, here, back } from './shell.js';
@@ -67,8 +68,20 @@ const PERCH = [[288, 146, -12, 1.5], [352, 206, 16, 1.2]];
 let perch = 0;
 const place = (e, x, y, r, s) => { if (e) e.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`; };
 const restFly = r => place($('#homefly', r), ...PERCH[perch]);
-export const hopHome = () => { const f = $('#homefly'); if (!f) return; perch = 1 - perch; flutter(f, 1500, 170); restFly(document); };
-on.homefly = hopHome;
+let joking = null, airborne = 0, taps = 0, lastTap = 0;
+const nags = { fn: null };
+export const hopHome = () => { const f = $('#homefly'); if (!f || joking === f) return; airborne = Date.now() + 1800; perch = 1 - perch; flutter(f, 1500, 170); restFly(document); };
+// A tap sends it to the other flower. Four quick ones are too many, and it makes a scene.
+on.homefly = async f => {
+  if (joking === f) return nags.fn?.();
+  const t = Date.now();
+  taps = t - lastTap < 800 ? taps + 1 : 1; lastTap = t; buzz(6);
+  if (taps < 4 || calm()) { if (t > airborne || calm()) hopHome(); return; }
+  taps = 0; perch = 0; joking = f; nags.fn = null;
+  S().joke = pickJoke(S().joke); M.save();
+  await playJoke(S().joke, f, PERCH[0], nags);
+  if (joking === f) joking = null;
+};
 
 /* The opening: one flower, the butterfly flies in and lands on it, then everything else arrives around them.
    It is the same butterfly that stays on the home screen, so nothing jumps when the flight ends. */

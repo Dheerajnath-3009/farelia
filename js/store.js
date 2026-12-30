@@ -41,7 +41,7 @@ const clean = d => {
     sess: arr(d.sess).map(x => ({ act: safeId(x.act), t: str(x.t, 120), c: safeId(x.c || 'rest'), at: num(x.at), ms: num(x.ms) })),
     hidden: arr(d.hidden).map(h => str(h, 40)),
     timer: d.timer && d.timer.act ? { act: safeId(d.timer.act), acc: num(d.timer.acc), on: num(d.timer.on) } : null,
-    left: num(d.left), greeted: str(d.greeted, 12),
+    left: num(d.left), greeted: str(d.greeted, 12), joke: str(d.joke, 12),
   };
 };
 

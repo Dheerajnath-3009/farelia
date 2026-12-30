@@ -150,6 +150,25 @@ await nav(p, 'bored'); await p.click('.mood >> text=relax'); await p.click('.tim
 const names = () => p.$$eval('.pick h3', l => l.map(e => e.textContent)), one = await names(); await p.click('text="Show me others"'); await wait(p, 600); const two = await names();
 assert.equal(new Set([...one, ...two]).size, 6); await shot(p, 'relax-5', 1); await p.context().close(); ok('at least two rounds of ideas for every mood and time');
 };
+/* four quick taps on the home butterfly: each scene plays, ends where it began, and none comes twice in a row */
+const scene = async (name, night) => {
+const p = await open(`2026-12-29T${night ? '23' : '15'}:00:00`, {}, { ...seed, left: 0 });
+await p.waitForFunction(() => !/intro|bloom/.test(document.body.className));
+// with random fixed, choose what came last so that this scene is the one picked
+await p.evaluate(async ([n]) => { const M = await import(new URL('js/store.js', location.href)), J = await import(new URL('js/jokes.js', location.href)); const last = J.NAMES.find(l => l !== n); M.S.joke = last; const k = J.NAMES.filter(x => x !== last).indexOf(n); Math.random = () => (k + .5) / 3; }, [name]);
+const tap = () => p.evaluate(() => document.querySelector('#homefly').dispatchEvent(new MouseEvent('click', { bubbles: true }))), kids = () => p.evaluate(() => [document.querySelector('#homefly').childElementCount, document.querySelector('.scene svg').childElementCount].join());
+const before = await kids(); await tap(); await tap(); await tap(); await wait(p, 100); assert.equal(await kids(), before);
+await tap(); assert.equal((await data(p)).joke, name); let most = 0;
+for (let i = 0; i < 6; i++) { await wait(p, 1500); if (await kids() !== before) most++; if (i === 3) await tap(); if (shots) await p.screenshot({ path: `${shots}/scene-${name}-${i}.png`, scale: 'css' }); }
+assert.ok(most > 1); await p.waitForFunction(b => [document.querySelector('#homefly').childElementCount, document.querySelector('.scene svg').childElementCount].join() === b, before, { timeout: 12000 });
+const where = () => p.evaluate(() => { const x = new DOMMatrix(getComputedStyle(document.querySelector('#homefly')).transform); return [x.e, x.f].map(Math.round).join(); }), seats = ['288,146', '352,206'];
+for (let i = 0; i < 12 && !seats.includes(await where()); i++) await wait(p, 300);
+await wait(p, 2200); const m = await where(); assert.ok(seats.includes(m), m);
+// and an ordinary tap works again
+let moved = false; for (let i = 0; i < 2 && !moved; i++) { await tap(); await wait(p, 2300); moved = await where() !== m; } assert.ok(moved); await p.context().close();
+};
+const jokes = async () => { await Promise.all([scene('drama'), scene('grumpy', 1), scene('storm'), scene('ghost', 1)]);
+const p = await open('2026-12-29T15:00:00', {}, seed); const runs = await p.evaluate(async () => { const J = await import(new URL('js/jokes.js', location.href)); const seen = new Set(); let last = '', twice = 0; for (let i = 0; i < 400; i++) { const n = J.pickJoke(last); if (n === last) twice++; last = n; seen.add(n); } return [seen.size, twice]; }); assert.deepEqual(runs, [4, 0]); await p.context().close(); ok('too many taps: four scenes, random, never the same twice in a row'); };
 /* the opening plays when the app is newly opened, and at no other time */
 const opening = async () => {
 const p = await open('2026-12-29T16:00:00', {}, { ...seed, left: now - DAY }), cls = () => p.evaluate(() => document.body.className);
@@ -177,7 +196,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, opening, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();
