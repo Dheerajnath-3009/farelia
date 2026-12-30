@@ -46,14 +46,13 @@ export const TOPICS = [
 // id, picture, category, topic, minutes, moods, can be repeated, title, description, extra
 const RAW = [
   ['paint-flowers', 'bloom', 'art', 'art', 60, 'CR', 1, 'Paint a flower', 'Pick one flower and paint it as loosely as you like. Watercolour is forgiving.'],
-  ['paint-fish', 'fish', 'art', 'art', 60, 'CR', 1, 'Paint a fish', 'Koi are a good start: one curved body, a few orange patches, lots of water.'],
+  ['paint-animal', 'paw', 'art', 'art', 60, 'CR', 1, 'Paint an animal', 'Your pet, a bird outside, or something with far too many legs.'],
   ['gradient', 'brush', 'art', 'art', 15, 'CR', 1, 'Paint one smooth sky', 'Two colours, one wet brush, and see how softly you can make them meet.'],
   ['blind', 'pen', 'art', 'art', 5, 'CE', 1, 'Draw without looking at the paper', 'Choose an object, keep your eyes on it, and do not lift the pen. It will look ridiculous.'],
   ['palette', 'brush', 'art', 'art', 10, 'CR', 1, 'Collect a colour palette', 'Find five colours in the room that look good together and mix or note them down.'],
   ['mandala', 'spark', 'art', 'art', 30, 'CR', 1, 'Draw a mandala', 'Start with a small circle and keep adding rings until the page is full.'],
 
   ['novel', 'book', 'book', 'books', 30, 'RE', 0, 'Read that novel on your list', 'A chapter at a time is plenty.', { mode: 'count', unit: 'pages', total: 300 }],
-  ['potter', 'wand', 'book', 'books', 30, 'RE', 1, 'Go back to Harry Potter', 'Open your favourite one at your favourite chapter.', { author: 'J. K. Rowling' }],
   ['hobbit', 'book', 'book', 'books', 30, 'RE', 0, 'The Hobbit', 'A comfortable homebody gets talked into an adventure with thirteen dwarves.', { author: 'J. R. R. Tolkien' }],
   ['malgudi', 'book', 'book', 'books', 15, 'RE', 0, 'Malgudi Days', 'Short stories from a small imaginary town in South India. Easy to read one at a time.', { author: 'R. K. Narayan' }],
   ['christie', 'book', 'book', 'books', 30, 'EH', 0, 'And Then There Were None', 'Ten strangers, one island, and a very neat mystery. Try to guess before the end.', { author: 'Agatha Christie' }],
@@ -62,15 +61,14 @@ const RAW = [
   ['illusions', 'book', 'book', 'books', 30, 'RE', 0, 'The Palace of Illusions', 'The Mahabharata told by Draupadi.', { author: 'Chitra Banerjee Divakaruni' }],
   ['poem', 'book', 'book', 'books', 5, 'RL', 1, 'Read one poem slowly', 'Then read it again out loud.'],
 
-  ['bollywood', 'film', 'watch', 'watch', 0, 'ER', 1, 'Watch a Bollywood film', 'An old favourite or one everyone else has seen. Snacks recommended.'],
-  ['sitcom', 'tv', 'watch', 'watch', 30, 'ER', 1, 'Watch a sitcom episode', 'One episode of something that always makes you laugh.'],
+  ['start-show', 'film', 'watch', 'watch', 60, 'ER', 0, 'Start that show you keep meaning to watch', 'Just the first episode. You can decide after that.'],
+  ['sitcom', 'tv', 'watch', 'watch', 30, 'ER', 1, 'Watch a random episode of your favourite sitcom', 'Close your eyes, scroll, and let chance pick which one.'],
   ['documentary', 'film', 'watch', 'watch', 60, 'LR', 1, 'Watch a nature documentary', 'Pick an animal you know nothing about.'],
   ['ghibli', 'film', 'watch', 'watch', 120, 'ER', 0, 'Watch My Neighbor Totoro', 'A gentle film with two sisters, a forest and a very large friend.'],
   ['oldfilm', 'film', 'watch', 'watch', 120, 'ER', 1, 'Watch a film older than you', 'Ask someone in the family for their favourite.'],
   ['shorts', 'film', 'watch', 'watch', 15, 'ER', 1, 'Watch an animated short film', 'A whole story in under fifteen minutes.'],
 
-  ['telugu', 'talk', 'word', 'skills', 10, 'LH', 1, 'Pick up some Telugu', 'Start with three: namaskaram (hello), dhanyavadalu (thank you), ela unnavu (how are you).', { mode: 'count', unit: 'words', total: 50 }],
-  ['reel', 'clip', 'art', 'skills', 30, 'CE', 1, 'Edit a reel', 'Use clips you already have and cut them to one song you love.'],
+  ['new-words', 'talk', 'word', 'skills', 10, 'LH', 1, 'Learn a few words of a new language', 'Start with hello, thank you and how are you. Then try them on someone.', { mode: 'count', unit: 'words', total: 50 }],
   ['calligraphy', 'pen', 'art', 'skills', 30, 'CR', 1, 'Practise calligraphy', 'Write one word ten times and circle the best one.'],
   ['knots', 'leaf', 'mind', 'skills', 10, 'LH', 0, 'Learn to tie a bowline knot', 'A loop that holds tight and still comes undone easily.'],
   ['juggle', 'dice', 'move', 'skills', 15, 'HE', 1, 'Learn to juggle', 'Start with two rolled-up socks. Socks do not roll under the bed.', { mode: 'percent' }],
@@ -78,7 +76,6 @@ const RAW = [
   ['piano', 'music', 'music', 'skills', 30, 'LCH', 0, 'Learn one song on an instrument', 'One song you really like, four bars at a time.', { mode: 'percent' }],
 
   ['walk', 'walk', 'out', 'out', 30, 'R', 1, 'Go for an evening walk', 'No destination needed. Leave the phone in your pocket.'],
-  ['trip', 'hill', 'out', 'out', 30, 'CRP', 0, 'Plan a trip to the mountains', 'Choose a place, how to get there, and one thing you want to see.', { mode: 'steps', steps: ['Pick a place', 'Work out how to get there', 'Find somewhere to stay', 'Make a packing list'] }],
   ['map', 'plane', 'out', 'out', 10, 'RE', 1, 'Explore a random place on the map', 'Close your eyes, put a finger on a map, and find out what is there.'],
   ['cycle', 'bike', 'out', 'out', 60, 'HR', 1, 'Go cycling', 'Take a road you have not taken before.'],
   ['sunset', 'sun', 'out', 'out', 15, 'R', 1, 'Watch the sunset properly', 'From start to finish, without doing anything else.'],
@@ -86,14 +83,12 @@ const RAW = [
   ['newplace', 'boat', 'out', 'out', 120, 'HE', 1, 'Visit somewhere new in your own city', 'A park, a museum, a market or a street you always pass.'],
 
   ['chess', 'chess', 'play', 'games', 15, 'EH', 1, 'Play a casual game of chess', 'Nobody is keeping score.'],
-  ['tt', 'paddle', 'move', 'games', 30, 'EH', 1, 'Play table tennis', 'A few friendly rounds. Practise one new serve.'],
-  ['badminton', 'shuttle', 'move', 'games', 60, 'EH', 1, 'Play badminton', 'Call someone and find a court, or just a bit of open space.'],
+  ['sport', 'shuttle', 'move', 'games', 60, 'EH', 1, 'Play a sport you love, or try a new one', 'An old favourite, one you want to get better at, or one you have never played.'],
   ['sudoku', 'puzzle', 'play', 'games', 15, 'HR', 1, 'Solve a sudoku', 'Pick a level slightly above comfortable.'],
   ['crossword', 'puzzle', 'play', 'games', 15, 'HRL', 1, 'Do a small crossword', 'Guessing wildly is allowed.'],
   ['cards', 'dice', 'play', 'games', 30, 'E', 1, 'Play a card game with someone', 'Teach them one they do not know.'],
   ['jigsaw', 'puzzle', 'play', 'games', 60, 'RH', 0, 'Do a jigsaw puzzle', 'Edges first, or be brave and start in the middle.', { mode: 'percent' }],
 
-  ['garba', 'dance', 'music', 'music', 30, 'ECH', 1, 'Practise some garba', 'Put on one song and learn a new step.'],
   ['dance', 'dance', 'music', 'music', 5, 'E', 1, 'Dance to one song', 'Door closed, volume up.'],
   ['choreo', 'dance', 'music', 'music', 30, 'CEH', 0, 'Learn a dance from a film song', 'Eight counts at a time.', { mode: 'percent' }],
   ['album', 'music', 'music', 'music', 60, 'RE', 1, 'Listen to a whole album', 'In order, lying down, doing nothing else.'],
@@ -101,14 +96,12 @@ const RAW = [
   ['genre', 'guitar', 'music', 'music', 15, 'LE', 1, 'Try a kind of music you never play', 'Three songs before you decide.'],
 
   ['coding', 'code', 'mind', 'science', 30, 'HL', 1, 'Crack one random coding puzzle', 'Just one.'],
-  ['diffeq', 'sum', 'mind', 'science', 15, 'HL', 1, 'Solve a differential equation for fun', 'Try dy/dx = xy. Separate, integrate, feel smug.'],
-  ['integral', 'sum', 'mind', 'science', 10, 'HL', 1, 'Do one satisfying integral', 'Try x times e to the x, by parts.'],
+  ['fun-maths', 'sum', 'mind', 'science', 15, 'HL', 1, 'Solve one fun maths problem', 'A riddle, a proof or a nice integral. Pick one that makes you curious.'],
   ['graph', 'sum', 'mind', 'science', 10, 'LCH', 1, 'Sketch a curve by hand', 'Draw x sin(x) without a calculator, then check how close you were.'],
   ['constellation', 'star', 'mind', 'science', 15, 'RL', 0, 'Find Orion in the sky', 'Look for three stars in a straight line. That is his belt.'],
   ['blackhole', 'star', 'mind', 'science', 15, 'L', 0, 'Find out what happens near a black hole', 'Start with why time slows down there.'],
   ['python', 'code', 'mind', 'science', 30, 'LP', 0, 'Learn a little Python', 'Write a program that picks your dinner.', { mode: 'percent' }],
 
-  ['waffles', 'waffle', 'food', 'cook', 30, 'CR', 1, 'Make waffles', 'Crisp outside, soft inside, and far too much on top.'],
   ['mug', 'cup', 'food', 'cook', 10, 'CE', 1, 'Make a mug cake', 'A small cake in a few minutes. Take it out before it looks done.'],
   ['chai', 'cup', 'food', 'cook', 15, 'RC', 1, 'Make a really good cup of chai', 'Crush the ginger and cardamom fresh.'],
   ['newrecipe', 'pot', 'food', 'cook', 60, 'CHP', 1, 'Cook something you have never made', 'Choose a dish you usually order.'],
@@ -150,7 +143,7 @@ const RAW = [
 export const IDEAS = RAW.map(([id, pic, cat, topic, mins, moods, again, title, desc, extra = {}]) => ({ id, pic, cat, topic, mins, moods, again: !!again, title, desc, ...extra }));
 export const idea = id => IDEAS.find(i => i.id === id);
 
-export const STARTERS = ['paint-flowers', 'novel', 'walk', 'bollywood', 'chess', 'garba', 'waffles', 'nap', 'potter', 'paint-fish', 'badminton', 'reel', 'telugu', 'sitcom', 'diffeq', 'trip', 'tt', 'coding', 'documentary', 'integral', 'chai', 'map', 'playlist', 'origami'];
+export const STARTERS = ['paint-flowers', 'novel', 'walk', 'start-show', 'chess', 'nap', 'fun-maths', 'new-words', 'sitcom', 'sport', 'coding', 'origami', 'documentary', 'chai', 'map', 'playlist', 'sunset', 'sudoku', 'mug', 'oneobject', 'sixword', 'dance', 'stretch', 'glider'];
 
 // Guess a category and picture from the words in a title.
 const GUESS = [

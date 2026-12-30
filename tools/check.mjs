@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
-const root = new URL('../', import.meta.url).pathname, shots = process.argv[2];
+const root = new URL('../', import.meta.url).pathname, shots = process.argv[2], only = process.argv[3]; // name one part to run just that
 if (shots) await mkdir(shots, { recursive: true });
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const server = createServer(async (q, r) => {
@@ -81,9 +81,9 @@ const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [...seed.acts, 
 /* I'm bored, with five skips */
 await nav(p, 'home'); await p.click('.bored'); await wait(p, 700); await shot(p, '13-mood'); await p.click('.mood >> text=relax'); await wait(p, 600); await shot(p, '14-time'); await p.click('.time >> text="30 min"');
 await wait(p, 4200); await shot(p, '15-ideas', 1); assert.equal((await p.$$('.pick')).length, 3); assert.equal((await p.$$('.pick.chosen')).length, 1);
-for (let i = 0; i < 5; i++) { assert.equal((await p.$$('.say')).length, 0); await p.click('.pick >> nth=0 >> text=Skip'); await wait(p, 600); }
+for (let i = 0; i < 5; i++) { assert.equal((await p.$$('.say')).length, 0); await p.click('.pick >> nth=0 >> text="Skip"'); await wait(p, 600); }
 await wait(p, 600); await shot(p, '16-five-skips'); assert.match(await p.textContent('.say'), /thinking about this a little too much/);
-await p.click('.pick >> nth=1 >> text=Start'); await wait(p, 1500); assert.match(p.url(), /#\/a\//); ok('I’m bored: three ideas, one pick, remark after five skips');
+await p.click('.pick >> nth=1 >> text="Start"'); await wait(p, 1500); assert.match(p.url(), /#\/a\//); ok('I’m bored: three ideas, one pick, remark after five skips');
 
 /* surprise deck */
 await nav(p, 'surprise'); await wait(p, 700); await shot(p, '17-deck'); await p.click('#deck'); await wait(p, 3400); await shot(p, '18-deck-open'); await p.click('text="Pick again"'); await wait(p, 3400); await p.click('text="See details"'); await wait(p, 400); assert.match(p.url(), /#\/a\//); ok('surprise deck');
@@ -124,6 +124,14 @@ p = await open('2026-12-29T15:00:00', {}, quiet); await nav(p, 'garden'); await 
 p = await open('2026-12-29T15:00:00', {}, { v: 1, ready: true, born: Date.parse('2026-12-28') }); await wait(p, 900); await shot(p, '39-empty-home', 1); await nav(p, 'garden'); await wait(p, 900); assert.match(await p.textContent('#cap'), /hatches here/); await shot(p, '40-new-garden'); await nav(p, 'things'); await wait(p, 900); await shot(p, '41-empty-things');
 await p.fill('#qa input', 'chill'); await p.press('#qa input', 'Enter'); assert.match(await p.textContent('#toast'), /overworked/); await p.context().close(); ok('garden, night, return, quiet weeks, empty states');
 };
+/* things saved from ideas that have since left Discover still open and work */
+const retired = async () => {
+const old = ['bollywood', 'potter', 'trip', 'telugu', 'tt', 'waffles'].map((from, i) => mk('o' + i, 'Saved ' + from, ['watch', 'book', 'out', 'word', 'move', 'food'][i], ['film', 'wand', 'hill', 'talk', 'paddle', 'waffle'][i], { from, mins: 30, ...(i === 2 ? { mode: 'steps', steps: [{ t: 'Pick a place', d: true }] } : {}) }));
+const p = await open('2026-12-30T16:00:00', {}, { ...seed, acts: old, left: 0 });
+await nav(p, 'things'); await wait(p, 900); assert.equal((await p.$$('.card')).length, 6);
+for (const a of old) { await nav(p, 'a/' + a.id); await wait(p, 300); assert.equal(await p.textContent('h1'), a.title); assert.ok(await p.$('.hero .pic')); }
+await p.click('text="Start"'); await p.click('text="I finished it"'); await wait(p, 5000); assert.match(await p.textContent('#cap'), /Saved waffles/); await p.context().close(); ok('things from retired ideas still work');
+};
 const small = async () => {
 /* small phone, reduced motion */
 const p = await open('2026-12-29T09:00:00', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' }, seed);
@@ -141,9 +149,10 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled([firstRun(), bored(), collecting(), gardens(), small()]);
-results.push(...await Promise.allSettled([offline()]));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();
 if (errors.length) { console.error('\n' + [...new Set(errors)].join('\n\n')); process.exit(1); }
 console.log(`\n${done} checks passed, no errors on any page`);
+process.exit(0);
