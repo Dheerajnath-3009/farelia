@@ -18,7 +18,7 @@ const theme = () => {
   tint();
 };
 const tint = () => {
-  const s = getComputedStyle(document.body), r = here().split('/')[0], sky = ['home', 'things', 'discover', 'garden', 'about', 'bored'].includes(r) && M.S.ready;
+  const s = getComputedStyle(document.body), r = here().split('/')[0], sky = ['home', 'things', 'discover', 'garden', 'about', 'bored'].includes(r) && M.S.ready && !document.body.classList.contains('intro');
   $('meta[name=theme-color]').content = s.getPropertyValue(sky || !M.S.ready ? '--sky1' : '--sheet').trim();
   document.documentElement.style.setProperty('--bg', s.getPropertyValue('--sheet'));
 };
@@ -32,12 +32,17 @@ const drawNav = tab => {
   const t = M.S.timer, a = t && M.act(t.act), at = here();
   nav.innerHTML = `${a && at !== 'a/' + a.id ? `<div id="mini"><a href="#/a/${a.id}" data-go="a/${a.id}">${h(a.title)}</a><b data-clock>${M.clock(M.elapsed())}</b><button class="icon" data-do="${t.on ? 't-pause' : 't-resume'}" aria-label="${t.on ? 'Pause' : 'Resume'} timer">${ui(t.on ? 'pause' : 'play')}</button></div>` : ''}<nav class="nav-in" aria-label="Main">${TABS.map(([id, n, i]) => `<a href="#/${id}" data-go="${id}" ${tab === id ? 'aria-current="page"' : ''} class="${i ? '' : 'mid'}">${i ? ui(i) : `<i>${butterfly('blue')}</i>`}<span>${n}</span></a>`).join('')}</nav>`;
 };
+let opening = false, playing = false, waiting = false;
 const render = (arriving, fresh = arriving) => {
+  P.stopOpening();
   const [name, id] = here().split('/'), ready = M.S.ready, view = ready ? (ROUTES[name] || P.home) : P.hello;
   if (arriving && ready) view(id).enter?.();
   const v = view(id), y = arriving ? landing() : scrollY;
   const rows = $$('.scroller,.chips.one', app).map(e => e.scrollLeft);
-  app.classList.toggle('enter', fresh);
+  const intro = opening && ready && (name === 'home' || view === P.home) && !calm();
+  opening = false;
+  if (intro) document.body.classList.add('intro');
+  app.classList.toggle('enter', fresh && !intro);
   app.classList.toggle('bare', !!v.bare);
   app.onchange = null;
   app.innerHTML = v.html;
@@ -47,11 +52,13 @@ const render = (arriving, fresh = arriving) => {
   if (!arriving) $$('.scroller,.chips.one', app).forEach((e, i) => { e.scrollLeft = rows[i] || 0; });
   growAll(app);
   scrollTo(0, y);
+  if (intro) { playing = true; P.playOpening(() => { playing = false; if (waiting) { waiting = false; render(false); } }); }
   if (fresh) { tint(); clearTimeout(settled); settled = setTimeout(() => app.classList.remove('enter'), 1100); }
 };
 let settled;
 addEventListener('hashchange', () => { closeSheet(); render(true); });
-addEventListener('refresh', () => render(false));
+addEventListener('refresh', () => { if (playing) waiting = true; else render(false); });
+addEventListener('opening', () => { opening = true; });
 addEventListener('entered', () => render(false, true));
 
 document.addEventListener('click', e => {
@@ -75,7 +82,13 @@ addEventListener('pagehide', leave);
 M.whenFull(() => toast('This phone’s storage for Farelia is full. Removing a few book covers will help.'));
 
 history.scrollRestoration = 'manual';
-theme(); render(true); arrive();
+// Only a newly opened app gets the opening. A session that was already open, one brought back from recent apps
+// or one reloading for an update still has this mark.
+const reopened = sessionStorage.opened;
+sessionStorage.opened = '1';
+playing = true; arrive(); playing = waiting = false; // anything to say on return is ready before the first drawing
+opening = !reopened;
+render(true);
 
 /* works offline; a new version waits for a tap */
 if ('serviceWorker' in navigator) {

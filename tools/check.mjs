@@ -46,7 +46,7 @@ await p.click('text="Next"'); await p.click('text="Relaxing"'); await p.click('t
 await p.click('text="Next"'); await wait(p, 700);
 for (const t of await p.$$('.pk')) if ((await p.$$('.pk input:checked')).length < 4) await t.click();
 await p.fill('#own input', 'Read Emma'); await p.press('#own input', 'Enter'); await shot(p, '04-starters');
-assert.match(await p.textContent('#hd'), /5 things/); await p.click('#hd'); await wait(p, 3200); await shot(p, '05-home', 1);
+assert.match(await p.textContent('#hd'), /5 things/); await p.click('#hd'); await wait(p, 5500); await shot(p, '05-home', 1);
 let d = await data(p); assert.equal(d.acts.length, 5); assert.deepEqual(d.me.interests, ['Art', 'Maths']); assert.equal(d.acts.find(a => a.title === 'Read Emma').cat, 'book'); ok('first run');
 
 /* add, edit, track */
@@ -132,6 +132,16 @@ await nav(p, 'things'); await wait(p, 900); assert.equal((await p.$$('.card')).l
 for (const a of old) { await nav(p, 'a/' + a.id); await wait(p, 300); assert.equal(await p.textContent('h1'), a.title); assert.ok(await p.$('.hero .pic')); }
 await p.click('text="Start"'); await p.click('text="I finished it"'); await wait(p, 5000); assert.match(await p.textContent('#cap'), /Saved waffles/); await p.context().close(); ok('things from retired ideas still work');
 };
+/* the opening plays when the app is newly opened, and at no other time */
+const opening = async () => {
+const p = await open('2026-12-29T16:00:00', {}, { ...seed, left: now - DAY }), cls = () => p.evaluate(() => document.body.className);
+assert.match(await cls(), /intro/); if (shots) for (let i = 0; i < 9; i++) { await p.screenshot({ path: `${shots}/open-${i}.png`, scale: 'css' }); await wait(p, 330); }
+await p.waitForFunction(() => !/intro|bloom/.test(document.body.className)); assert.ok(await p.isVisible('text=Wandered off again?')); await shot(p, 'open-end');
+await p.click('nav >> text=My things'); await wait(p, 200); await p.click('nav >> text=Home'); await wait(p, 100); assert.doesNotMatch(await cls(), /intro|bloom/);
+await p.evaluate(() => { for (const v of [true, false]) { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); } }); await wait(p, 100); assert.doesNotMatch(await cls(), /intro|bloom/);
+await p.reload(); await wait(p, 100); assert.doesNotMatch(await cls(), /intro|bloom/);
+const q = await p.context().newPage(); await q.goto(base); assert.match(await q.evaluate(() => document.body.className), /intro/); await q.mouse.click(200, 300); await q.waitForFunction(() => !/intro/.test(document.body.className), null, { timeout: 700 }); await p.context().close(); ok('opening plays on a fresh start only, and a tap skips it');
+};
 const small = async () => {
 /* small phone, reduced motion */
 const p = await open('2026-12-29T09:00:00', { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' }, seed);
@@ -149,7 +159,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, opening, small }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();

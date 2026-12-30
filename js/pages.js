@@ -10,7 +10,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------- installing ---------- */
 let prompt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (here() === 'home') refresh(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; });
 addEventListener('appinstalled', () => { prompt = null; toast('Farelia is on your home screen.'); });
 export const installHelp = () => {
   if (prompt) { const p = prompt; prompt = null; p.prompt(); return; }
@@ -59,15 +59,7 @@ on['hello-done'] = () => {
   [...picked].reverse().forEach(id => M.addIdea(D.idea(id)));
   S().ready = true; M.save(); step = 0; picked = new Set();
   navigator.storage?.persist?.();
-  if (calm()) return swap('home');
-  const x = document.createElement('div');
-  x.id = 'crossing'; x.innerHTML = butterfly('blue'); document.body.append(x);
-  x.animate([{ opacity: 0 }, { opacity: 1 }], 500);
-  const f = $('.fly', x);
-  flutter(f, 1900, 170);
-  f.animate([{ transform: 'translate(-60vw,30vh) rotate(30deg) scale(.6)' }, { transform: 'translate(0,0) rotate(-8deg) scale(1.3)', offset: .55 }, { transform: 'translate(22vw,-20vh) rotate(14deg) scale(.5)' }], { duration: 2300, easing: 'ease-in-out', fill: 'forwards' });
-  setTimeout(() => swap('home'), 1300);
-  setTimeout(() => { x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).onfinish = () => x.remove(); }, 1900);
+  dispatchEvent(new Event('opening')); swap('home');
 };
 
 /* ---------- home ---------- */
@@ -77,6 +69,36 @@ const place = (e, x, y, r, s) => { if (e) e.style.transform = `translate(${x}px,
 const restFly = r => place($('#homefly', r), ...PERCH[perch]);
 export const hopHome = () => { const f = $('#homefly'); if (!f) return; perch = 1 - perch; flutter(f, 1500, 170); restFly(document); };
 on.homefly = hopHome;
+
+/* The opening: one flower, the butterfly flies in and lands on it, then everything else arrives around them.
+   It is the same butterfly that stays on the home screen, so nothing jumps when the flight ends. */
+let endOpening = null;
+export const stopOpening = () => endOpening?.();
+export const playOpening = done => {
+  const fly = $('#homefly'), [ex, ey, er, es] = PERCH[perch = 0], body = document.body.classList;
+  const P0 = [-70, 560], P1 = [60, 250], P2 = [190, -60], N = 40, frames = [];
+  const bez = (t, i) => (1 - t) ** 3 * P0[i] + 3 * (1 - t) ** 2 * t * P1[i] + 3 * (1 - t) * t * t * P2[i] + t ** 3 * [ex, ey][i];
+  for (let k = 0; k <= N; k++) {
+    const u = k / N, t = 1 - (1 - u) ** 2.2, bob = Math.sin(u * Math.PI * 5) * 9 * (1 - u); // quick at first, gentle at the end
+    frames.push({ transform: `translate(${bez(t, 0)}px,${bez(t, 1) + bob}px) rotate(${er + 44 * (1 - t) ** 1.4}deg) scale(${es * (.62 + .38 * t)})` });
+  }
+  place(fly, ex, ey, er, es);
+  const flight = fly.animate(frames, { duration: 2300, delay: 250, fill: 'backwards' });
+  let landed = false, timer;
+  const land = () => {
+    if (landed) return;
+    landed = true; buzz(10);
+    body.replace('intro', 'bloom'); dispatchEvent(new Event('theme')); // the status bar takes on the sky's colour
+    $('.s-flower').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-1.5deg)' }, { transform: 'rotate(0deg)' }], { duration: 1500, easing: 'ease-in-out' });
+    timer = setTimeout(finish, 2100);
+  };
+  const finish = () => { if (!endOpening) return; endOpening = null; clearTimeout(timer); landed = true; flight.cancel(); removeEventListener('pointerdown', skip); body.remove('intro', 'bloom'); done(); };
+  const skip = () => flight.finish(); // a tap brings the screen up straight away
+  endOpening = finish;
+  flight.onfinish = land;
+  addEventListener('pointerdown', skip);
+  setTimeout(() => flutter(fly, 2000, 170), 250);
+};
 export const late = () => { const n = new Date().getHours(); return n >= 22 || n < 5; };
 const greeting = () => {
   const n = new Date().getHours(), who = S().me.name ? `, ${S().me.name}` : '';
