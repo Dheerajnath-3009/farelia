@@ -87,19 +87,29 @@ const load = s => {
   s.m = ok;
 };
 const goodChess = s => s && (s.me === 1 || s.me === -1) && Array.isArray(s.m) && s.m.length < 900 && s.m.every(u => typeof u === 'string');
-const side = () => `<p class="soft">The computer plays like a casual club player. It knows what it is doing, and it still misses things.</p><div class="menu">${[[1, 'White', 'You go first'], [-1, 'Black', 'It goes first'], [0, 'Either', 'Let chance decide']].map(([v, t, d]) => `<button data-do="ch-new" data-v="${v}">${v ? man(6 * v) : man(5)}<span><b>${t}</b><br><small class="soft">${d}</small></span></button>`).join('')}</div>`;
-on['ch-new'] = el => { keep('chess', { me: +el.dataset.v || (Math.random() < .5 ? 1 : -1), m: [] }); G = null; from = -1; closeSheet(); buzz(); refresh(); };
+const HARD = { easy: ['Easy', 'It gives pieces away. Good for learning.'], medium: ['Medium', 'It sees the obvious, and still slips up.'], hard: ['Hard', 'It plays like a casual club player.'] };
+const known = v => typeof v === 'string' && Object.hasOwn(HARD, v) ? v : '';
+const levelNow = () => known(state('chess')?.lv) || 'hard'; // games begun before there were levels were hard ones
+const levelPick = lv => `<div class="chips" id="chl">${Object.entries(HARD).map(([k, [t]]) => `<label class="chip"><input type="radio" name="chl" value="${k}" ${lv === k ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div><p class="soft" id="chd" style="margin:10px 0 14px">${HARD[lv][1]}</p>`;
+document.addEventListener('change', e => {
+  if (e.target.name !== 'chl') return;
+  const v = e.target.value, s = state('chess'); $('#chd').textContent = HARD[v][1]; keep('chesslevel', { v });
+  if (e.target.closest('[data-now]') && goodChess(s)) { s.lv = v; save(); const n = $('#ch-lv'); if (n) n.textContent = HARD[v][0]; }
+});
+on['ch-level'] = () => sheet('How hard?', `<div data-now>${levelPick(levelNow())}</div><p class="soft">It changes from the computer’s next move.</p><button class="btn wide" data-close>Done</button>`);
+const side = () => `${levelPick(known(state('chesslevel')?.v) || 'medium')}<div class="menu">${[[1, 'White', 'You go first'], [-1, 'Black', 'It goes first'], [0, 'Either', 'Let chance decide']].map(([v, t, d]) => `<button data-do="ch-new" data-v="${v}">${v ? man(6 * v) : man(5)}<span><b>${t}</b><br><small class="soft">${d}</small></span></button>`).join('')}</div>`;
+on['ch-new'] = el => { keep('chess', { me: +el.dataset.v || (Math.random() < .5 ? 1 : -1), m: [], lv: known($('[name=chl]:checked')?.value) || 'medium' }); G = null; from = -1; closeSheet(); buzz(); refresh(); };
 NEXT.chess = () => { const s = state('chess'); if (goodChess(s) && G && (C.over(G, past) || !s.m.length)) { drop('chess'); G = null; return refresh(); } sheet('A new game', `<p>The game on the board will go.</p>${side()}`); };
 const verdict = s => ({ mate: G.t === s.me ? ['Checkmate', 'The computer got this one. Another, or done?'] : ['Checkmate', 'You won. Another, or done?'], stalemate: ['Stalemate', 'No legal moves left, so it is a draw. Another, or done?'], fifty: ['A draw', 'Fifty moves each without a capture or a pawn move. Another, or done?'], bare: ['A draw', 'Nobody has enough pieces left to win. Another, or done?'], repeat: ['A draw', 'The same position came up three times. Another, or done?'] })[C.over(G, past)];
 SCREENS.chess = () => {
   const s = state('chess');
-  if (!goodChess(s)) return { title: 'Chess', html: `<div class="slip"><h2>Which side?</h2>${side()}</div>` };
+  if (!goodChess(s)) return { title: 'Chess', html: `<div class="slip"><h2>How hard, and which side?</h2>${side()}</div>` };
   load(s);
   const over = verdict(s);
   return {
     title: 'Chess', right: over ? '' : fresh, cls: 'game',
-    html: `<p class="turn" id="turn" role="status"></p><div class="ch" id="ch" role="grid" aria-label="Chess board">${Array.from({ length: 64 }, (_, i) => { const r = s.me > 0 ? 7 - (i >> 3) : i >> 3, f = s.me > 0 ? i & 7 : 7 - (i & 7), q = r * 16 + f; return `<button data-do="ch-tap" data-q="${q}" class="${(r + f) & 1 ? 'l' : 'd'}">${i % 8 === 0 ? `<small>${r + 1}</small>` : ''}${i > 55 ? `<small class="f">${'abcdefgh'[f]}</small>` : ''}<span></span></button>`; }).join('')}</div><div id="ch-foot">${over ? fin(...over) : `<div class="tools4 two"><button data-do="ch-undo">${ui('back')}<span>Take back</span></button><button data-do="ch-idea">${ui('bulb')}<span>Suggest a move</span></button></div>`}</div>`,
-    after() { busy = false; from = -1; paintCh(); whenLeaving(() => clearTimeout(turnTimer)); reply(); },
+    html: `<p class="turn" id="turn" role="status"></p><div class="ch" id="ch" role="grid" aria-label="Chess board">${Array.from({ length: 64 }, (_, i) => { const r = s.me > 0 ? 7 - (i >> 3) : i >> 3, f = s.me > 0 ? i & 7 : 7 - (i & 7), q = r * 16 + f; return `<button data-do="ch-tap" data-q="${q}" class="${(r + f) & 1 ? 'l' : 'd'}">${i % 8 === 0 ? `<small>${r + 1}</small>` : ''}${i > 55 ? `<small class="f">${'abcdefgh'[f]}</small>` : ''}<span></span></button>`; }).join('')}</div><div id="ch-foot">${over ? fin(...over) : `<div class="tools4 three"><button data-do="ch-level">${ui('filter')}<span id="ch-lv">${HARD[levelNow()][0]}</span></button><button data-do="ch-undo">${ui('back')}<span>Take back</span></button><button data-do="ch-idea">${ui('bulb')}<span>Suggest a move</span></button></div>`}</div>`,
+    after() { busy = false; from = -1; paintCh(); if (!over) draggable($('#ch')); whenLeaving(() => clearTimeout(turnTimer)); reply(); },
   };
 };
 const cell = q => $(`#ch [data-q="${q}"]`);
@@ -108,17 +118,17 @@ const paintCh = (hint = null) => {
   $$('#ch button').forEach(b => {
     const q = +b.dataset.q, p = G.b[q], n = C.name(q), sp = $('span', b), want = p ? man(p) : '';
     if (sp.dataset.p !== String(p)) { sp.innerHTML = want; sp.dataset.p = p; }
-    b.classList.toggle('on', q === from); b.classList.toggle('last', !!last && (last.slice(0, 2) === n || last.slice(2, 4) === n)); b.classList.toggle('bad', q === bad);
+    b.classList.toggle('mine', p * s.me > 0); b.classList.toggle('on', q === from); b.classList.toggle('last', !!last && (last.slice(0, 2) === n || last.slice(2, 4) === n)); b.classList.toggle('bad', q === bad);
     b.classList.toggle('to', l.some(m => m.t === q)); b.classList.toggle('take', l.some(m => m.t === q) && !!p); b.classList.toggle('hint', !!hint && (hint.f === q || hint.t === q));
     b.setAttribute('aria-label', `${n}${p ? `, ${p > 0 ? 'white' : 'black'} ${NAME[Math.abs(p)]}` : ''}`);
   });
   const t = $('#turn'); if (t) t.textContent = over ? '' : G.t === s.me ? (C.checked(G) ? 'You are in check' : 'Your move') : 'The computer is thinking';
 };
-const play = (m, then) => {
+const play = (m, then, held) => { // held: where a carried piece was let go
   const s = state('chess'), a = cell(m.f), b = cell(m.t), slide = () => {
     const sp = $('span', cell(m.t)); if (calm() || !a) return;
     const p = a.getBoundingClientRect(), r = b.getBoundingClientRect();
-    cell(m.t).style.zIndex = 3; sp.animate([{ transform: `translate(${p.left - r.left}px,${p.top - r.top}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.35,.1,.25,1)' }).finished.catch(() => {}).then(() => { b.style.zIndex = ''; });
+    cell(m.t).style.zIndex = 3; sp.animate([{ transform: held || `translate(${p.left - r.left}px,${p.top - r.top}px)` }, { transform: 'none' }], { duration: held ? 180 : 300, easing: 'cubic-bezier(.35,.1,.25,1)' }).finished.catch(() => {}).then(() => { b.style.zIndex = ''; });
   };
   past.push(C.key(G)); C.make(G, m); s.m.push(uci(m)); save(); from = -1; paintCh(); slide(); buzz(G.b[m.t] ? 8 : 6);
   if (C.over(G, past)) { busy = true; turnTimer = setTimeout(() => { if (here().startsWith('do/chess')) { refresh(); $('.fin')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } }, 900); } else then?.();
@@ -127,15 +137,54 @@ const reply = () => {
   const s = state('chess');
   if (G.t === s.me || C.over(G, past)) return;
   busy = true; clearTimeout(turnTimer);
-  turnTimer = setTimeout(() => { const m = C.think(G, past, s.m); busy = false; play(m); }, 650 + Math.random() * 900);
+  turnTimer = setTimeout(() => { const m = C.think(G, past, s.m, Math.random, C.LEVELS[levelNow()]); busy = false; play(m); }, 650 + Math.random() * 900);
+};
+let dropped = 0;
+const moveTo = (q, held) => {
+  const s = state('chess'), l = C.moves(G).filter(m => m.f === from && m.t === q);
+  if (l.length > 1) { sheet('Turn it into', `<div class="row two promo">${l.map((m, i) => `<button data-i="${i}" aria-label="${NAME[m.p]}">${man(m.p * s.me)}</button>`).join('')}</div>`, d => $$('[data-i]', d).forEach(b => b.onclick = () => { closeSheet(); play(l[+b.dataset.i], reply); })); return false; }
+  if (l.length) play(l[0], reply, held);
+  return !!l.length;
 };
 on['ch-tap'] = el => {
   const s = state('chess'), q = +el.dataset.q;
-  if (busy || G.t !== s.me) return;
-  const l = C.moves(G).filter(m => m.f === from && m.t === q);
-  if (l.length > 1) return sheet('Turn it into', `<div class="row two promo">${l.map((m, i) => `<button data-i="${i}" aria-label="${NAME[m.p]}">${man(m.p * s.me)}</button>`).join('')}</div>`, d => $$('[data-i]', d).forEach(b => b.onclick = () => { closeSheet(); play(l[+b.dataset.i], reply); }));
-  if (l.length) return play(l[0], reply);
+  if (busy || G.t !== s.me || performance.now() - dropped < 350) return; // the tap a browser sends after a drag
+  if (C.moves(G).some(m => m.f === from && m.t === q)) return moveTo(q);
   from = q !== from && G.b[q] * s.me > 0 ? q : -1; if (from >= 0) buzz(5); paintCh();
+};
+// Pick a piece up and carry it. The square under the finger lights up, and that is where it lands.
+const draggable = board => {
+  let d = null;
+  const under = e => { const r = board.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8); return x < 0 || y < 0 || x > 7 || y > 7 ? null : board.children[y * 8 + x]; };
+  const over = c => { if (d.over === c) return; d.over?.classList.remove('over'); d.over = c; c?.classList.add('over'); };
+  const place = e => { d.x = e.clientX - d.r.left - d.r.width / 2; d.y = e.clientY - d.r.top - d.r.height / 2 - d.up; d.sp.style.transform = `translate(${d.x}px,${d.y}px) scale(${d.k})`; };
+  board.onpointerdown = e => {
+    const s = state('chess'), c = e.target.closest('button'), q = c && +c.dataset.q;
+    if (d || busy || e.button || !c || G.t !== s.me || !(G.b[q] * s.me > 0)) return;
+    const touch = e.pointerType !== 'mouse';
+    d = { id: e.pointerId, q, c, sp: $('span', c), r: c.getBoundingClientRect(), sx: e.clientX, sy: e.clientY, up: touch ? c.offsetHeight * .7 : 0, k: touch ? 1.45 : 1.15, on: false, over: null };
+  };
+  board.onpointermove = e => {
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.on) {
+      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 7) return;
+      d.on = true; from = d.q; paintCh(); buzz(5); try { board.setPointerCapture(d.id); } catch {}
+      d.c.classList.add('held'); d.sp.style.transition = calm() ? 'none' : 'transform .09s ease-out';
+    }
+    const c = under(e); over(c && c !== d.c && C.moves(G).some(m => m.f === d.q && m.t === +c.dataset.q) ? c : null); place(e);
+  };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  whenLeaving(() => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); });
+  function up(e) {
+    if (!d || e.pointerId !== d.id) return;
+    const g = d, c = g.over; if (g.on) over(null); d = null;
+    if (!g.on) return;
+    dropped = performance.now(); g.sp.style.transition = ''; g.sp.style.transform = ''; g.c.classList.remove('held');
+    if (c && e.type === 'pointerup') { const r = c.getBoundingClientRect(); if (moveTo(+c.dataset.q, `translate(${g.r.left + g.x - r.left}px,${g.r.top + g.y - r.top}px) scale(${g.k})`)) return; }
+    // Not a move, or a pawn still choosing what to become: it glides back.
+    else { from = -1; paintCh(); }
+    if (!calm()) { g.c.style.zIndex = 4; g.sp.animate([{ transform: `translate(${g.x}px,${g.y}px) scale(${g.k})` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.35,.1,.25,1)' }).finished.catch(() => {}).then(() => { g.c.style.zIndex = ''; }); }
+  }
 };
 on['ch-undo'] = () => {
   const s = state('chess'); if (!s.m.length) return;

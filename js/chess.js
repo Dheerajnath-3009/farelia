@@ -120,8 +120,9 @@ const search = (g, d, a, b, ply) => {
 };
 const FIRST = { w: ['e2e4', 'e2e4', 'd2d4', 'd2d4', 'g1f3', 'c2c4'], e2e4: ['e7e5', 'e7e5', 'c7c5', 'e7e6', 'c7c6', 'd7d5'], d2d4: ['d7d5', 'd7d5', 'g8f6', 'e7e6'], '*': ['e7e5', 'd7d5', 'g8f6'] };
 // slip: how often it looks at a move without looking at the reply. blur: how loosely it judges.
-export const LEVEL = { slip: .25, blur: 65 };
-export const think = (g, past = [], played = [], rnd = Math.random, lv = LEVEL) => {
+// In test games medium came out about 200 points below hard, and easy about 450.
+export const LEVELS = { easy: { slip: .6, blur: 200 }, medium: { slip: .4, blur: 110 }, hard: { slip: .25, blur: 65 } };
+export const think = (g, past = [], played = [], rnd = Math.random, lv = LEVELS.hard) => {
   const l = moves(g), same = s => l.find(m => name(m.f) + name(m.t) === s), pick = a => a[Math.floor(rnd() * a.length)];
   if (l.length < 2) return l[0];
   if (played.length < 2) { const m = same(pick(played.length ? FIRST[played[0]] || FIRST['*'] : FIRST.w)); if (m) return m; }

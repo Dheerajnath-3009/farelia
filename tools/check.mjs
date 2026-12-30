@@ -206,6 +206,8 @@ await nav(p, 'things'); await wait(p, 200); await p.fill('#qa input', 'Read a le
 await nav(p, 'home'); await wait(p, 300); const f = await (await p.$('#homefly')).boundingBox(); for (let i = 0; i < 4; i++) { await p.touchscreen.tap(f.x + f.width / 2, f.y + f.height / 2); await wait(p, 60); } await wait(p, 200); assert.ok((await data(p)).joke, 'four taps still count');
 await nav(p, 'do/jigsaw'); await wait(p, 500); await p.click('#jn >> text="12"'); await p.click('text="Start"'); await wait(p, 700);
 const pc = await p.evaluate(() => { const c = document.querySelector('.jp:not(.off)'), r = c.getBoundingClientRect(), b = document.querySelector('#jb').getBoundingClientRect(); return { i: +c.dataset.i, a: [r.left + r.width / 2, r.top + r.height / 2], b: [b.left + b.width / 2, b.top + b.height / 2] }; }); await drag(pc.a, pc.b, 20); assert.notEqual((await data(p)).play.jigsaw.at[pc.i], 0, 'piece moved by touch');
+await nav(p, 'do/chess'); await p.click('text="White"'); await wait(p, 500);
+const sq = async q => { const r = await p.locator(`#ch [data-q="${q}"]`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; }; await drag(await sq(20), await sq(52), 12); assert.equal((await data(p)).play.chess.m[0], 'e2e4', 'chess piece moved by touch');
 const stopped = await p.evaluate(() => ['gesturestart', 'gesturechange', 'contextmenu'].map(n => !document.querySelector('#app').dispatchEvent(new Event(n, { bubbles: true, cancelable: true })))); assert.deepEqual(stopped, [true, true, true]);
 await p.context().close(); ok('nothing selects or zooms; typing, scrolling, sliding and dragging work');
 };
@@ -242,13 +244,21 @@ await nav(p, 'do/crossword'); await wait(p, 400); await p.keyboard.type('Q'); aw
 for (let n = 0; n < 14 && !await p.isVisible('.fin'); n++) { await p.click('text="Show the word"'); if (!await p.isVisible('.fin')) await p.click('[aria-label="Next clue"]'); }
 assert.ok(await p.isVisible('text="All filled in"')); const old = (await play()).crossword.put; await p.click('.fin [data-do=do-next]'); await wait(p, 200); assert.notDeepEqual((await play()).crossword.put, old); ok('crossword: type, come back, finish, another');
 await nav(p, 'do/chess'); await p.click('text="White"'); await wait(p, 200); await p.click('[data-q="20"]'); await p.click('[data-q="68"]'); assert.equal((await play()).chess.m.length, 0); await p.click('[data-q="20"]'); await p.click('[data-q="52"]');
-await p.waitForFunction(k => JSON.parse(localStorage[k]).play.chess.m.length === 2, key); await again(); await wait(p, 300); assert.equal((await play()).chess.m.length, 2); await shot(p, 'do-chess');
+await p.waitForFunction(k => JSON.parse(localStorage[k]).play.chess.m.length === 2, key); await again(); await wait(p, 300); assert.equal((await play()).chess.m.length, 2); assert.equal((await play()).chess.lv, 'medium'); await shot(p, 'do-chess');
 await p.click('text="Take back"'); assert.equal((await play()).chess.m.length, 0);
+{ // carry a piece: to a wrong square, then a right one, change the level, then once more
+  const mid = async q => { const r = await p.locator(`#ch [data-q="${q}"]`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const pull = async (from, to, snap) => { const a = await mid(from), b = await mid(to); await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(...b, { steps: 8 }); if (snap) { await wait(p, 150); await shot(p, snap); } await p.mouse.up(); };
+  await pull(6, 38); await wait(p, 400); assert.equal((await play()).chess.m.length, 0); assert.equal(await p.locator('#ch .to,#ch .held,#ch .over,#ch .on').count(), 0);
+  await pull(6, 37, 'do-chess-drag'); await wait(p, 100); assert.equal((await play()).chess.m[0], 'g1f3');
+  await p.click('#ch-lv'); await p.click('dialog >> text="Easy"'); await shot(p, 'do-chess-level'); await p.click('text="Done"'); assert.equal((await play()).chess.lv, 'easy'); assert.equal(await p.textContent('#ch-lv'), 'Easy');
+  await p.waitForFunction(k => JSON.parse(localStorage[k]).play.chess.m.length === 2, key); await wait(p, 400); await pull(20, 52); await wait(p, 100); assert.equal((await play()).chess.m[2], 'e2e4');
+}
 // One move from mate, then a pawn about to turn into something. Illegal saved moves are dropped.
 const set = v => p.evaluate(async v => { const M = await import(new URL('js/store.js', location.href)); const d = JSON.parse(M.snapshot()); Object.assign(d.play, v); M.restore(JSON.stringify(d)); }, v);
 await nav(p, 'home'); await set({ chess: { me: 1, m: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'] } }); await p.reload(); await nav(p, 'do/chess'); await wait(p, 400); await p.click('[data-q="71"]'); await p.click('[data-q="101"]'); await p.waitForSelector('text=You won'); await shot(p, 'do-chess-end');
 await nav(p, 'home'); await set({ chess: { me: 1, m: ['a2a4', 'b7b5', 'a4b5', 'a7a6', 'b5a6', 'c8b7', 'a6b7', 'h7h6', 'e1e8'] } }); await p.reload(); await nav(p, 'do/chess'); await wait(p, 400);
-await p.click('[data-q="97"]'); await p.click('[data-q="112"]'); await p.click('[aria-label=knight]'); await wait(p, 200); assert.equal((await play()).chess.m[8], 'b7a8n'); ok('chess: a reply, come back, take back, mate, promotion');
+await p.click('[data-q="97"]'); await p.click('[data-q="112"]'); await p.click('[aria-label=knight]'); await wait(p, 200); assert.equal((await play()).chess.m[8], 'b7a8n'); ok('chess: a reply, come back, take back, drag, levels, mate, promotion');
 await nav(p, 'do/letters'); await wait(p, 300); await p.fill('#li', 'Brazil'); await p.keyboard.press('Enter'); assert.match(await p.textContent('#lm'), /start with A/); await p.fill('#li', 'australa'); await p.keyboard.press('Enter'); await wait(p, 100);
 for (let n = 0; n < 24; n++) await p.click('text="Show me one"'); let g = (await play()).letters.got; assert.equal(Object.keys(g).length, 25); assert.equal(g.A, 'Australia'); assert.ok(await p.isVisible('text="Every single letter"')); await shot(p, 'do-letters', 1); ok('a country for every letter');
 for (const k of ['flowers', 'riddles', 'maths', 'coding', 'curves', 'twisters', 'words', 'langs', 'thanks', 'how', 'poems', 'places', 'workouts', 'knots', 'sums', 'breathe', 'nonsense']) { await nav(p, 'do/' + k); await wait(p, 120); for (let n = 0; n < 2; n++) if (await p.isVisible('[data-do=reveal]')) await p.click('[data-do=reveal]'); await shot(p, 'do-' + k, 1); }

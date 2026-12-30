@@ -13,7 +13,7 @@ Plain HTML, CSS and JavaScript with no build step. Serve the folder with any sta
 - `js/jokes.js` what the home butterfly does when it is tapped too much
 - `js/do.js` the screens where an activity happens, `js/decks.js` topics, riddles, problems, words and languages, `js/games.js` the game screens
 - `js/jigsaw.js` the jigsaw and its pictures
-- `js/sudoku.js`, `js/chess.js` and `js/crossword.js` the rules and puzzle makers. `LEVEL` in chess.js sets how strong the computer is
+- `js/sudoku.js`, `js/chess.js` and `js/crossword.js` the rules and puzzle makers. `LEVELS` in chess.js set how strong the computer is
 - After any change run `node tools/stamp.mjs`, so installed copies notice the update
 - `node tools/check.mjs` walks through the whole app (needs Playwright)
 - `node tools/icons.mjs` redraws the icons
