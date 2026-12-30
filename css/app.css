@@ -8,7 +8,10 @@ body{--sky1:#ffedaa;--sky2:#dfeebf;--far:#c3dba0;--mid:#9cc583;--leaf:#4c8f58;--
 body.night{--sky1:#08211d;--sky2:#174538;--far:#164036;--mid:#1c5042;--leaf:#2a6e52;--leaf2:#1c553f;--vein:#478e6d;--stem:#b8604c;--stem2:#8a4538;--sheet:#0d2b24;--paper:#143a30;--butter:#24483a;--ink:#fdf1c9;--soft:#b5cdb9;--btn:#ffd95e;--btnink:#12322a;--line:#23493d;--coral:#ff9d80;--shade:0 0 0;--tint:20%;color-scheme:dark}
 .day-only{transition:opacity .6s}.night .day-only,body:not(.night) .night-only{opacity:0}
 
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
+/* an app, not a page: nothing to select or zoom, except where you type */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}a,img{-webkit-user-drag:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}input[type=range]{touch-action:pan-y}.linkrow a{-webkit-touch-callout:default}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-padding:80px 0 180px;overflow-x:clip;background:var(--bg,#fffaf0)}
 body{margin:0;background:var(--sheet);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .4s;overscroll-behavior-y:none}
@@ -16,7 +19,7 @@ h1,h2,h3,.disp{font-family:"Yeseva One",Georgia,serif;font-weight:400;margin:0;t
 h1{font-size:34px;line-height:1.08}h2{font-size:23px;line-height:1.2}h3{font-size:19px;line-height:1.25}
 p{margin:0}small{font-size:14px}a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
-button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{border:0;background:none;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:3px solid #2f7fe0;outline-offset:2px}
 svg{display:block}.ui{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ui-more{stroke-width:3.4}
@@ -209,7 +212,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--leaf);margin:0}
 .breath{position:relative;height:300px;display:grid;place-items:center;margin-top:8vh}.breath i{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--butter),color-mix(in srgb,var(--butter) 40%,transparent) 72%);transform:scale(.55);box-shadow:0 0 0 14px color-mix(in srgb,var(--butter) 30%,transparent)}.breath .fly{width:84px;position:relative}
 .menu .man{width:38px;height:38px;flex:none}
 
-.game{--bw:min(100vw - 20px,480px,100dvh - 330px);touch-action:manipulation}.game .fin{padding-top:14px}
+.game{--bw:min(100vw - 20px,480px,100dvh - 330px)}.game .fin{padding-top:14px}
 .su,.ch,.cw{margin:6px auto 0;width:max(var(--bw),270px);user-select:none;-webkit-user-select:none}
 .su{display:grid;grid-template-columns:repeat(9,1fr);background:var(--sheet);border-radius:16px;overflow:hidden;border:2.5px solid var(--ink)}
 .su button{aspect-ratio:1;font-size:clamp(19px,5.6vw,26px);line-height:1;display:grid;place-items:center;border:solid var(--line);border-width:0 1px 1px 0;color:#1557c9;font-weight:500;transition:background .2s;font-variant-numeric:tabular-nums}.night .su button{color:#8cc8ff}.su button.given{color:var(--ink);font-weight:700}

@@ -185,6 +185,30 @@ const p = await open('2026-12-29T09:00:00', { viewport: { width: 320, height: 56
 for (const r of ['home', 'things', 'bored', 'surprise', 'discover', 'garden', 'settings', 'about', 'a/n1', 'do/crossword', 'do/langs', 'do/letters', 'do/coding']) { await nav(p, r); await wait(p, 250); await shot(p, 'small-' + r.replace('/', '-')); }
 await nav(p, 'surprise'); await p.click('#deck'); await wait(p, 200); assert.ok(await p.isVisible('text="Pick again"')); await p.context().close(); ok('small screen, reduced motion');
 };
+const appLike = async () => {
+/* real touches: no selecting, no zooming, while typing, scrolling, sliding and dragging still work */
+const p = await open('2026-12-29T16:00:00', { hasTouch: true, isMobile: true }, { ...seed, acts: [...seed.acts, mk('pc', 'Knit a scarf', 'art', 'bloom', { status: 'doing', mode: 'percent', cur: 20, links: ['https://example.com/a'] })] }), cdp = await p.context().newCDPSession(p);
+const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+const drag = async (a, b, n = 8, hold = 0) => { await touch('touchStart', [a]); await wait(p, hold); for (let i = 1; i <= n; i++) { await touch('touchMove', [[a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]]); await wait(p, 16); } await touch('touchEnd', []); await wait(p, 350); };
+const scale = () => p.evaluate(() => visualViewport.scale), picked = () => p.evaluate(() => String(getSelection()));
+const pinch = async () => { await touch('touchStart', [[180, 300], [210, 330]]); for (let i = 1; i < 9; i++) { await touch('touchMove', [[180 - i * 14, 300 - i * 14], [210 + i * 14, 330 + i * 14]]); await wait(p, 16); } await touch('touchEnd', []); await wait(p, 250); };
+for (const r of ['home', 'things', 'discover', 'garden', 'settings', 'about', 'a/n1', 'a/pc', 'bored', 'do/coding', 'do/langs', 'do/crossword', 'do/chess', 'do/letters']) {
+  await nav(p, r); await wait(p, 250); await pinch(); assert.equal(await scale(), 1, 'pinch zooms ' + r);
+  await p.touchscreen.tap(195, 40); await p.touchscreen.tap(195, 40); await wait(p, 120); assert.equal(await scale(), 1, 'double tap zooms ' + r);
+  await nav(p, r); await wait(p, 200);
+  const e = await p.evaluate(() => { const l = [...document.querySelectorAll('#app :is(p,h1,h2,h3,small,b,span,code,li)')].filter(x => x.textContent.trim() && getComputedStyle(x).userSelect !== 'none'); const t = [...document.querySelectorAll('input:not([type=radio],[type=checkbox],[type=range]),textarea,select')].filter(x => parseFloat(getComputedStyle(x).fontSize) < 16 || getComputedStyle(x).userSelect !== 'text'); return [l.length, t.length]; }); assert.deepEqual(e, [0, 0], r);
+}
+await nav(p, 'about'); await wait(p, 300); const q = await (await p.$('#app p')).boundingBox(); await touch('touchStart', [[q.x + 40, q.y + 12]]); await wait(p, 900); await touch('touchEnd', []); assert.equal(await picked(), '');
+await nav(p, 'home'); await wait(p, 300); await drag([200, 520], [200, 200]); assert.ok(await p.evaluate(() => scrollY) > 150, 'page scrolls');
+await nav(p, 'things'); await wait(p, 300); const st = await (await p.$('#st')).boundingBox(); await drag([300, st.y + 20], [60, st.y + 20]); assert.ok(await p.evaluate(() => document.querySelector('#st').scrollLeft) > 60, 'rows slide');
+await nav(p, 'a/pc'); await wait(p, 300); await p.$eval('[data-in=cur]', e => e.scrollIntoView({ block: 'center' })); const sl = await (await p.$('[data-in=cur]')).boundingBox(); await drag([sl.x + sl.width * .22, sl.y + 22], [sl.x + sl.width * .8, sl.y + 22]); assert.ok((await data(p)).acts.find(a => a.id === 'pc').cur > 60, 'slider moves');
+await nav(p, 'things'); await wait(p, 200); await p.fill('#qa input', 'Read a letter'); await p.press('#qa input', 'Control+a'); assert.equal(await p.$eval('#qa input', e => e.value.slice(e.selectionStart, e.selectionEnd)), 'Read a letter'); await p.press('#qa input', 'Control+c'); await p.press('#qa input', 'End'); await p.press('#qa input', 'Control+v'); assert.equal(await p.inputValue('#qa input'), 'Read a letterRead a letter');
+await nav(p, 'home'); await wait(p, 300); const f = await (await p.$('#homefly')).boundingBox(); for (let i = 0; i < 4; i++) { await p.touchscreen.tap(f.x + f.width / 2, f.y + f.height / 2); await wait(p, 60); } await wait(p, 200); assert.ok((await data(p)).joke, 'four taps still count');
+await nav(p, 'do/jigsaw'); await wait(p, 500); await p.click('#jn >> text="12"'); await p.click('text="Start"'); await wait(p, 700);
+const pc = await p.evaluate(() => { const c = document.querySelector('.jp:not(.off)'), r = c.getBoundingClientRect(), b = document.querySelector('#jb').getBoundingClientRect(); return { i: +c.dataset.i, a: [r.left + r.width / 2, r.top + r.height / 2], b: [b.left + b.width / 2, b.top + b.height / 2] }; }); await drag(pc.a, pc.b, 20); assert.notEqual((await data(p)).play.jigsaw.at[pc.i], 0, 'piece moved by touch');
+const stopped = await p.evaluate(() => ['gesturestart', 'gesturechange', 'contextmenu'].map(n => !document.querySelector('#app').dispatchEvent(new Event(n, { bubbles: true, cancelable: true })))); assert.deepEqual(stopped, [true, true, true]);
+await p.context().close(); ok('nothing selects or zooms; typing, scrolling, sliding and dragging work');
+};
 const cards = async () => {
 /* the surprise cards stay on the screen, and the whole name is on the one that turns over */
 const D = await import('../js/data.js'), all = D.IDEAS.map(i => ({ ...i, id: 'x', from: i.id })), long = [...all].sort((a, b) => b.title.length - a.title.length).slice(0, process.env.ALL ? 999 : 8);
@@ -257,7 +281,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small, appLike, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();

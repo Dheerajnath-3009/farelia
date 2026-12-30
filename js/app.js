@@ -1,7 +1,7 @@
 // Start-up: draws the shared shapes, picks the theme, and shows the right screen.
 import { $, $$, DEFS, ui, butterfly, calm } from './art.js';
 import * as M from './store.js';
-import { h, here, go, landing, on, growAll, closeSheet, toast, hush } from './shell.js';
+import { h, here, go, landing, on, growAll, closeSheet, toast, hush, isApple } from './shell.js';
 import * as P from './pages.js';
 import * as Y from './play.js';
 import * as X from './more.js';
@@ -76,6 +76,12 @@ document.addEventListener('keydown', e => { const b = e.target; if ((e.key === '
 setInterval(() => { if (!document.hidden && M.S.timer?.on) $$('[data-clock]').forEach(c => { c.textContent = M.clock(M.elapsed()); }); }, 1000);
 setInterval(() => { if (!document.hidden && !calm() && here() === 'home' && M.S.ready && !$('dialog')) P.hopHome(); }, 13000);
 setInterval(theme, 6e4);
+
+/* An app, not a page. iPhones ignore the no-zoom setting, so pinching is stopped here as well.
+   Holding a finger on something opens no browser menu, except on text you type and links you saved. */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+if (isApple) document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest('input,textarea,select,.linkrow a')) e.preventDefault(); });
 
 /* leaving and coming back */
 const leave = () => { if (M.S.ready) { M.S.left = Date.now(); M.save(); } };
