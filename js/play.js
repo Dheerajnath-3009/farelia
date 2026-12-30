@@ -94,17 +94,29 @@ on['pick-skip'] = el => {
 let from = 'any', deckCat = '', drawn = null, lastDrawn = [], dealing = false;
 const FROM = [['any', 'Anything'], ['fav', 'Favourites'], ['new', 'Never started'], ['old', 'Not lately'], ['cat', 'A category']];
 const pool = () => M.S.acts.filter(a => ['todo', 'doing', 'paused'].includes(a.status) && (from === 'any' || (from === 'fav' && a.fav) || (from === 'new' && !a.begun && !M.S.fins.some(f => f.act === a.id)) || (from === 'old' && Date.now() - Math.max(a.begun, a.touched, a.made) > 7 * M.DAY) || (from === 'cat' && (!deckCat || a.cat === deckCat))));
-const fan = [[-24, -92, 22], [-12, -46, 6], [0, 0, 0], [12, 46, 6], [24, 92, 22]];
+// Five cards, spread as wide as the screen allows with every corner still on it.
+let fan = [];
+const spread = () => { const w = Math.min(520, document.documentElement.clientWidth) / 2, x = Math.min(104, w - 120); fan = [[-12, -x, 14], [-6, -x * .52, 4], [0, 0, 0], [6, x * .52, 4], [12, x, 14]]; return Math.min(84, w - 110); };
+// Makes the picture, then the words, smaller until the whole name is on the card.
+const fitFace = () => {
+  const f = $('#face'); if (!f?.firstChild) return;
+  const t = $('.tile', f), n = $('h3', f), over = () => [...f.children].reduce((s, e) => s + e.offsetHeight + 10, -10) > f.clientHeight - 28;
+  t.style.cssText = `--c:${t.style.getPropertyValue('--c')}`; n.style.fontSize = '';
+  for (let s = 104; over() && s >= 56; s -= 8) t.style.width = t.style.height = s + 'px';
+  for (let z = 18; over() && z >= 12; z--) n.style.fontSize = z + 'px';
+};
 export const surprise = () => {
+  spread();
   const p = pool(), say = remark(), d = drawn && M.act(drawn); sayNow = false;
   const used = M.cats().filter(c => M.S.acts.some(a => a.cat === c.id && ['todo', 'doing', 'paused'].includes(a.status)));
   return {
     enter() { drawn = null; dealing = false; },
     html: `${top('Surprise me', '', p.length ? 'Tap the cards and one will turn over.' : '')}${say}<div class="pad" style="display:grid;gap:10px;margin-top:${say ? 14 : 0}px"><div class="chips one" id="from">${chips('from', FROM, from).replace('<div class="chips">', '').replace(/<\/div>$/, '')}</div>${from === 'cat' ? `<div class="chips one" id="dc">${used.map(c => `<label class="chip"><input type="radio" name="dc" value="${c.id}" ${deckCat === c.id ? 'checked' : ''}><span>${pic(c.pic)}${h(c.name)}</span></label>`).join('')}</div>` : ''}</div>
-${p.length || d ? `<div class="deck" id="deck" ${d ? '' : 'data-do="deal" role="button" tabindex="0" aria-label="Pick a card"'}>${fan.map(([r, x, y], i) => `<div class="dcard" style="--r:0deg;--x:0px;--y:0px;z-index:${i === 2 ? 5 : i};transform:translate(${x}px,${y}px) rotate(${r}deg)${i === 2 && d ? ' rotateY(180deg) scale(1.06)' : ''}"><div class="face b">${flower()}</div>${i === 2 ? `<div class="face f" id="face">${d ? faceOf(d) : ''}</div>` : ''}</div>`).join('')}</div>
+${p.length || d ? `<div class="deck" id="deck" ${d ? '' : 'data-do="deal" role="button" tabindex="0" aria-label="Pick a card"'}>${fan.map(([r, x, y], i) => `<div class="dcard" style="--r:0deg;--x:0px;--y:0px;z-index:${3 - Math.abs(i - 2)};transform:translate(${x}px,${y}px) rotate(${r}deg)${i === 2 && d ? ' rotateY(180deg) scale(1.06)' : ''}"><div class="face b">${flower()}</div>${i === 2 ? `<div class="face f" id="face">${d ? faceOf(d) : ''}</div>` : ''}</div>`).join('')}</div>
 <div class="pad" id="after" style="margin-top:14px;display:grid;gap:4px;justify-items:center">${d ? afterDeal(d) : `<button class="btn" data-do="deal">${ui('shuffle')} Shuffle</button>`}</div>`
       : empty(pic('dice'), 'No cards here', from === 'fav' ? 'Tap the heart on things you like and they will turn up here.' : from === 'old' ? 'You have looked at everything recently.' : 'Add a few things and the deck will fill up.', from === 'any' ? `<button class="btn" data-do="add">Add something</button>` : `<button class="btn quiet" data-do="deck-any">Pick from anything</button>`)}`,
     after(r) {
+      fitFace(); document.fonts.ready.then(fitFace);
       $('#from', r).onchange = e => { from = e.target.value; drawn = null; if (from === 'cat' && !deckCat) deckCat = used[0]?.id || ''; refresh(); };
       const dc = $('#dc', r); if (dc) dc.onchange = e => { deckCat = e.target.value; drawn = null; refresh(); };
     },
@@ -124,9 +136,10 @@ on.deal = async () => {
   dealing = true; buzz([8, 60, 8, 60, 8]);
   $('#after').innerHTML = '<p class="soft" style="min-height:50px">Shuffling</p>';
   const cs = $$('.dcard'), rest = i => `translate(${fan[i][1]}px,${fan[i][2]}px) rotate(${fan[i][0]}deg)`;
-  $('#face').innerHTML = faceOf(a);
+  $('#face').innerHTML = faceOf(a); fitFace();
+  const side = spread();
   if (!calm()) {
-    await Promise.all(cs.map((c, i) => c.animate([{ transform: rest(i) }, { transform: 'translate(0,0) rotate(0deg)', offset: .22 }, { transform: `translate(${i % 2 ? 84 : -84}px,${i * 3 - 6}px) rotate(${i % 2 ? 7 : -7}deg)`, offset: .42 }, { transform: 'translate(0,0) rotate(0deg)', offset: .6 }, { transform: `translate(${i % 2 ? -64 : 64}px,${i * 2}px) rotate(${i % 2 ? -5 : 5}deg)`, offset: .78 }, { transform: rest(i) }].map(k => ({ ...k, easing: 'ease-in-out' })), { duration: 1900 }).finished.catch(() => {})));
+    await Promise.all(cs.map((c, i) => c.animate([{ transform: rest(i) }, { transform: 'translate(0,0) rotate(0deg)', offset: .22 }, { transform: `translate(${i % 2 ? side : -side}px,${i * 3 - 6}px) rotate(${i % 2 ? 7 : -7}deg)`, offset: .42 }, { transform: 'translate(0,0) rotate(0deg)', offset: .6 }, { transform: `translate(${(i % 2 ? -side : side) * .76}px,${i * 2}px) rotate(${i % 2 ? -5 : 5}deg)`, offset: .78 }, { transform: rest(i) }].map(k => ({ ...k, easing: 'ease-in-out' })), { duration: 1900 }).finished.catch(() => {})));
     if (!cs[2].isConnected) { dealing = false; return; }
     const flip = 'translate(0px,0px) rotate(0deg) rotateY(180deg) scale(1.06)';
     await cs[2].animate([{ transform: 'translate(0px,0px) rotate(0deg) rotateY(0deg) scale(1)' }, { transform: 'translate(0px,-16px) rotate(0deg) rotateY(90deg) scale(1.1)', offset: .5 }, { transform: flip }], { duration: 950, easing: 'cubic-bezier(.4,.05,.3,1)' }).finished.catch(() => {});

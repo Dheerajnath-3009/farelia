@@ -185,6 +185,25 @@ const p = await open('2026-12-29T09:00:00', { viewport: { width: 320, height: 56
 for (const r of ['home', 'things', 'bored', 'surprise', 'discover', 'garden', 'settings', 'about', 'a/n1', 'do/crossword', 'do/langs', 'do/letters', 'do/coding']) { await nav(p, r); await wait(p, 250); await shot(p, 'small-' + r.replace('/', '-')); }
 await nav(p, 'surprise'); await p.click('#deck'); await wait(p, 200); assert.ok(await p.isVisible('text="Pick again"')); await p.context().close(); ok('small screen, reduced motion');
 };
+const cards = async () => {
+/* the surprise cards stay on the screen, and the whole name is on the one that turns over */
+const D = await import('../js/data.js'), all = D.IDEAS.map(i => ({ ...i, id: 'x', from: i.id })), long = [...all].sort((a, b) => b.title.length - a.title.length).slice(0, process.env.ALL ? 999 : 8);
+long.push(mk('x', 'Learn every word of that very long song from the film we watched twice last summer, then sing it to the whole family on Sun', 'music', 'music', { mins: 30 }), mk('x', 'Supercalifragilisticexpialidocious', 'word', 'talk'));
+await Promise.all([320, 360, 390, 430].map(async w => {
+  const p = await open('2026-12-29T09:00:00', { viewport: { width: w, height: 740 }, reducedMotion: 'reduce' }, { ...seed, acts: [long[0]] });
+  for (const a of long) {
+    await nav(p, 'home'); await p.evaluate(async a => { const M = await import(new URL('js/store.js', location.href)); const d = JSON.parse(M.snapshot()); d.acts = [{ made: 1, ...a }]; M.restore(JSON.stringify(d)); }, a);
+    await nav(p, 'surprise'); await p.waitForSelector('#deck[data-do]');
+    const box = await p.evaluate(() => [...document.querySelectorAll('.dcard')].map(c => { const r = c.getBoundingClientRect(); return [r.left, innerWidth - r.right]; }));
+    box.forEach(([l, r], i) => { assert.ok(l >= 4 && r >= 4, `card ${i} is off the screen at ${w}: ${l} ${r}`); assert.ok(Math.abs(l - box[4 - i][1]) < 2, 'lopsided'); });
+    await p.click('#deck'); await p.waitForSelector('text="Pick again"');
+    const bad = await p.evaluate(() => { const f = document.querySelector('#face'), r = f.getBoundingClientRect(), n = f.querySelector('h3'); return [...f.children].some(e => { const q = e.getBoundingClientRect(); return q.top < r.top + 8 || q.bottom > r.bottom - 8 || q.left < r.left + 4 || q.right > r.right - 4; }) || n.scrollHeight > n.clientHeight + 4 || n.scrollWidth > n.clientWidth; });
+    assert.ok(!bad, `${a.title} does not fit at ${w}`);
+    if (a === long.at(-2) || a === long[0]) await shot(p, `card-${w}-${a === long[0] ? 'idea' : 'long'}`);
+  }
+  await p.context().close();
+})); ok('surprise cards fit, whole names show');
+};
 const doing = async () => {
 /* games: finish each one, leave half way, come back */
 const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [] }), play = async () => (await data(p)).play, again = async () => { await p.reload(); await wait(p, 500); };
@@ -238,7 +257,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, collecting, gardens, retired, variety, jokes, opening, small, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();
