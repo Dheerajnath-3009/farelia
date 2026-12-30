@@ -86,7 +86,7 @@ await wait(p, 600); await shot(p, '16-five-skips'); assert.match(await p.textCon
 await p.click('.pick >> nth=1 >> [data-do=pick-start]'); await wait(p, 1500); assert.match(p.url(), /#\/a\//); ok('I’m bored: three ideas, one pick, remark after five skips');
 
 /* surprise deck */
-await nav(p, 'surprise'); await wait(p, 700); await shot(p, '17-deck'); await p.click('#deck'); await wait(p, 3400); await shot(p, '18-deck-open'); await p.click('text="Pick again"'); await wait(p, 3400); await p.click('text="See details"'); await wait(p, 400); assert.match(p.url(), /#\/a\//); ok('surprise deck');
+await nav(p, 'surprise'); await wait(p, 700); await shot(p, '17-deck'); await p.click('#from >> text="My things"'); await wait(p, 200); await p.click('#deck'); await wait(p, 3400); await shot(p, '18-deck-open'); await p.click('text="Pick again"'); await wait(p, 3400); await p.click('text="See details"'); await wait(p, 400); assert.match(p.url(), /#\/a\//); ok('surprise deck');
 
 await p.context().close();
 };
@@ -113,6 +113,30 @@ await z.evaluate(async () => { const M = await import(new URL('js/store.js', loc
 for (const g of ['sudoku', 'chess', 'crossword', 'jigsaw']) { await nav(z, 'do/' + g); await wait(z, 400); await shot(z, 'r1-start-' + g, 1); await z.click('text="How to play"'); await wait(z, 500); await shot(z, 'r1-how-' + g); await z.click('text="Got it"'); await wait(z, 350); assert.equal(await z.locator('dialog').count(), 0); }
 await nav(z, 'do/riddles'); assert.equal(await z.locator('text="How to play"').count(), 0);
 await z.context().close(); ok('Back keeps the ideas, skips last, paused is visible, how to play');
+};
+const roundTwo = async () => {
+/* straight in, and there is still a full deck */
+const p = await open('2026-12-29T16:00:00', { reducedMotion: 'reduce' }), D = await import('../js/data.js'), title = () => p.textContent('#face h3');
+await wait(p, 400); await shot(p, 'r2-welcome'); await p.click('text="Come in"'); await wait(p, 200); await shot(p, 'r2-likes'); await p.reload(); await wait(p, 300); await p.click('text="Just let me in"'); await wait(p, 600);
+let d = await data(p); assert.ok(d.ready); assert.equal(d.acts.length, 0); await shot(p, 'r2-home');
+const seen = new Set(), deal = async () => { await p.waitForSelector('text="Pick again"'); seen.add(await title()); }, more = async () => { await p.click('text="Pick again"'); await wait(p, 40); if (await p.$('#deck[data-do]')) await p.click('#deck'); await p.waitForSelector('text="Pick again"'); }; // after the remark the deck waits for a tap
+await nav(p, 'surprise'); await wait(p, 300); await shot(p, 'r2-deck'); await p.click('#deck'); await deal(); for (let i = 0; i < 12; i++) { await more(); await deal(); }
+assert.ok(seen.size >= 12, 'no quick repeats'); assert.equal((await data(p)).acts.length, 0, 'looking adds nothing'); await shot(p, 'r2-card', 1);
+/* details, the heart and the filter */
+const t = await title(); await p.click('text="See details"'); await wait(p, 300); assert.equal(await p.textContent('dialog h2'), t); await p.click('dialog [data-close]'); await wait(p, 300);
+await p.click('[data-do=deck-keep]'); d = await data(p); assert.equal(d.acts.length, 1); assert.equal(d.acts[0].title, t); assert.ok(d.acts[0].fav); assert.ok(await p.isVisible('#after .heart.on')); await p.click('#after .heart'); assert.equal((await data(p)).acts[0].fav, false);
+await p.click('#from >> text="My things"'); await wait(p, 100); await p.click('#deck'); await deal(); assert.equal(await title(), t); await p.click('#from >> text="Favourites"'); assert.ok(await p.isVisible('text="No cards here"')); await p.click('text="Pick from anything"');
+/* not interested leaves the deck */
+await p.click('#deck'); await p.waitForSelector('text="Pick again"'); while (!await p.$('[data-do=idea-open]')) await more(); await p.click('text="See details"'); await p.click('text="Not interested"'); await wait(p, 400); assert.ok(await p.isVisible('#deck[data-do]')); assert.equal((await data(p)).hidden.length, 1);
+/* the line opens the choices and goes away once some are picked */
+assert.ok(await p.isVisible('#taste')); await p.click('[data-do=taste]'); await wait(p, 300); await shot(p, 'r2-taste'); await p.click('dialog >> text="Art"'); await p.click('dialog >> text="Done"'); await wait(p, 300); assert.ok(!await p.isVisible('#taste')); assert.deepEqual((await data(p)).me.interests, ['Art']); await nav(p, 'home'); await nav(p, 'surprise'); assert.equal(await p.locator('#taste').count(), 0);
+/* liked things come up more, others still do */
+const art = D.IDEAS.filter(i => i.cat === 'art').length / D.IDEAS.length; let n = 0; const cat = Object.fromEntries(D.IDEAS.map(i => [i.title, i.cat])); await p.click('#deck'); await p.waitForSelector('text="Pick again"'); for (let i = 0; i < 80; i++) { await more(); if (cat[await title()] === 'art') n++; } assert.ok(n / 80 > art * 1.2 && n < 80, `art ${n} of 80, share ${art}`);
+/* start puts it in, finish offers something else */
+await p.click('[data-do=deck-start]'); await wait(p, 300); d = await data(p); assert.ok(d.acts.some(a => a.status === 'doing')); await nav(p, 'a/' + d.acts.find(a => a.status === 'doing').id); await p.click('text="I finished it"'); await p.waitForSelector('text="Find something else"'); await wait(p, 200); await shot(p, 'r2-hatched'); assert.ok(await p.isVisible('text="Undo"')); await p.click('text="Find something else"'); await wait(p, 200); assert.equal((await p.$$('.mood')).length > 3, true);
+await p.context().close();
+/* closing the line keeps it closed */
+const q = await open('2026-12-29T22:00:00', { reducedMotion: 'reduce', viewport: { width: 320, height: 568 } }, { ...seed, acts: [] }); await nav(q, 'surprise'); await wait(q, 200); await shot(q, 'r2-dark', 1); await q.click('[data-do=no-taste]'); await q.reload(); await wait(q, 300); assert.equal(await q.locator('#taste').count(), 0); await q.context().close(); ok('straight in, everything in the deck, the line, find something else');
 };
 const collecting = async () => {
 const p = await open('2026-12-29T16:00:00', {}, { ...seed, acts: [...seed.acts, ...[['Paint a flower','art','bloom'],['Take a nap','rest','moon'],['Watch a film','watch','film'],['Read a poem','book','book']].map(([t, c, k], i) => mk('m' + i, t, c, k, { mins: 20 }))].map(a => ({ ...a, fav: false })) });
@@ -243,7 +267,7 @@ await Promise.all([320, 360, 390, 430].map(async w => {
   const p = await open('2026-12-29T09:00:00', { viewport: { width: w, height: 740 }, reducedMotion: 'reduce' }, { ...seed, acts: [long[0]] });
   for (const a of long) {
     await nav(p, 'home'); await p.evaluate(async a => { const M = await import(new URL('js/store.js', location.href)); const d = JSON.parse(M.snapshot()); d.acts = [{ made: 1, ...a }]; M.restore(JSON.stringify(d)); }, a);
-    await nav(p, 'surprise'); await p.waitForSelector('#deck[data-do]');
+    await nav(p, 'surprise'); await p.click('#from >> text="My things"'); await p.waitForSelector('#deck[data-do]');
     const box = await p.evaluate(() => [...document.querySelectorAll('.dcard')].map(c => { const r = c.getBoundingClientRect(); return [r.left, innerWidth - r.right]; }));
     box.forEach(([l, r], i) => { assert.ok(l >= 4 && r >= 4, `card ${i} is off the screen at ${w}: ${l} ${r}`); assert.ok(Math.abs(l - box[4 - i][1]) < 2, 'lopsided'); });
     await p.click('#deck'); await p.waitForSelector('text="Pick again"');
@@ -315,7 +339,7 @@ const offline = async () => {
   ok('opens with the server switched off');
 }
 };
-const results = await Promise.allSettled(Object.entries({ firstRun, bored, roundOne, collecting, gardens, retired, variety, jokes, opening, small, appLike, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
+const results = await Promise.allSettled(Object.entries({ firstRun, bored, roundOne, roundTwo, collecting, gardens, retired, variety, jokes, opening, small, appLike, cards, doing }).filter(([n]) => !only || n === only).map(([, f]) => f()));
 if (!only) results.push(...await Promise.allSettled([offline()]));
 results.filter(r => r.status === 'rejected').forEach(r => errors.push(String(r.reason.stack).split('\n').filter(l => /Error|check\.mjs|waiting for|intercepts/.test(l)).slice(0, 5).join('\n')));
 await b.close();

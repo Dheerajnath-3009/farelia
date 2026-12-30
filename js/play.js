@@ -105,8 +105,34 @@ on['pick-skip'] = el => {
 
 /* ---------- surprise deck ---------- */
 let from = 'any', deckCat = '', drawn = null, lastDrawn = [], dealing = false;
-const FROM = [['any', 'Anything'], ['fav', 'Favourites'], ['new', 'Never started'], ['old', 'Not lately'], ['cat', 'A category']];
-const pool = () => M.S.acts.filter(a => ['todo', 'doing', 'paused'].includes(a.status) && (from === 'any' || (from === 'fav' && a.fav) || (from === 'new' && !a.begun && !M.S.fins.some(f => f.act === a.id)) || (from === 'old' && Date.now() - Math.max(a.begun, a.touched, a.made) > 7 * M.DAY) || (from === 'cat' && (!deckCat || a.cat === deckCat))));
+const FROM = [['any', 'Anything'], ['mine', 'My things'], ['fav', 'Favourites'], ['new', 'Never started'], ['old', 'Not lately'], ['cat', 'A category']];
+const ready = a => ['todo', 'doing', 'paused'].includes(a.status);
+const fresh = () => D.IDEAS.filter(i => !M.owned(i) && !M.S.hidden.includes(i.id));
+// Everything is in the deck: the person's own things and every built-in idea. The other choices narrow it to their own.
+const pool = () => {
+  const own = M.S.acts.filter(ready).map(x => ({ own: true, x })), all = [...own, ...fresh().map(x => ({ own: false, x }))];
+  if (from === 'any') return all;
+  if (from === 'cat') return all.filter(r => !deckCat || r.x.cat === deckCat);
+  return own.filter(({ x: a }) => from === 'mine' || (from === 'fav' && a.fav) || (from === 'new' && !a.begun && !M.S.fins.some(f => f.act === a.id)) || (from === 'old' && Date.now() - Math.max(a.begun, a.touched, a.made) > 7 * M.DAY));
+};
+// Own things and what the person likes come up more often. Things just seen or skipped wait their turn.
+const pickFrom = p => {
+  let l = p; for (const keep of [r => !M.resting(keyOf(r)), r => !lastDrawn.includes(keyOf(r))]) { const f = l.filter(keep); if (f.length) l = f; }
+  const w = l.map(r => from === 'any' || from === 'cat' ? M.taste(r.x) * (r.own ? 4 : 1) : 1); let n = Math.random() * w.reduce((a, b) => a + b, 0);
+  return l[w.findIndex(v => (n -= v) < 0)] || l[0];
+};
+// The card that is face up. An idea that has been kept since then is one of the person's own things now.
+const faceUp = () => {
+  if (!drawn) return null;
+  if (!drawn.startsWith('i:')) { const a = M.act(drawn); return a ? { own: true, x: a } : null; }
+  const i = D.idea(drawn.slice(2)), a = M.S.acts.find(a => a.from === i?.id && a.status !== 'archived');
+  return a ? { own: true, x: a } : i && !M.S.hidden.includes(i.id) ? { own: false, x: i } : null;
+};
+const tasteLine = () => M.S.me.interests.length || M.S.me.kinds.length || M.S.set.noTaste ? '' : `<div class="taste" id="taste"><button data-do="taste">Want these to feel more like you? <u>Pick what you like.</u></button><button class="icon" data-do="no-taste" aria-label="Close">${ui('x')}</button></div>`;
+on['no-taste'] = () => { M.S.set.noTaste = true; M.save(); $('#taste')?.remove(); };
+on.taste = () => sheet('What do you like?', `<p class="soft">These will come up more often. Everything else still can.</p>${chips('likes', D.INTERESTS.map(([n]) => [n, n]), M.S.me.interests, 'checkbox')}<button class="btn wide" data-close>Done</button>`, d => {
+  d.onchange = () => { const l = $$('[name=likes]:checked', d).map(x => x.value); M.S.me.interests = l; M.save(); const t = $('#taste'); if (t) t.hidden = l.length > 0; };
+});
 // Five cards, spread as wide as the screen allows with every corner still on it.
 let fan = [];
 const spread = () => { const w = Math.min(520, document.documentElement.clientWidth) / 2, x = Math.min(104, w - 120); fan = [[-12, -x, 14], [-6, -x * .52, 4], [0, 0, 0], [6, x * .52, 4], [12, x, 14]]; return Math.min(84, w - 110); };
@@ -120,13 +146,13 @@ const fitFace = () => {
 };
 export const surprise = () => {
   spread();
-  const p = pool(), say = remark(), d = drawn && M.act(drawn); sayNow = false;
-  const used = M.cats().filter(c => M.S.acts.some(a => a.cat === c.id && ['todo', 'doing', 'paused'].includes(a.status)));
+  const p = pool(), say = remark(), d = faceUp(); sayNow = false;
+  const used = M.cats().filter(c => M.S.acts.some(a => a.cat === c.id && ready(a)) || fresh().some(i => i.cat === c.id));
   return {
     enter() { drawn = null; dealing = false; },
     html: `${top('Surprise me', '', p.length ? 'Tap the cards and one will turn over.' : '')}${say}<div class="pad" style="display:grid;gap:10px;margin-top:${say ? 14 : 0}px"><div class="chips one" id="from">${chips('from', FROM, from).replace('<div class="chips">', '').replace(/<\/div>$/, '')}</div>${from === 'cat' ? `<div class="chips one" id="dc">${used.map(c => `<label class="chip"><input type="radio" name="dc" value="${c.id}" ${deckCat === c.id ? 'checked' : ''}><span>${pic(c.pic)}${h(c.name)}</span></label>`).join('')}</div>` : ''}</div>
-${p.length || d ? `<div class="deck" id="deck" ${d ? '' : 'data-do="deal" role="button" tabindex="0" aria-label="Pick a card"'}>${fan.map(([r, x, y], i) => `<div class="dcard" style="--r:0deg;--x:0px;--y:0px;z-index:${3 - Math.abs(i - 2)};transform:translate(${x}px,${y}px) rotate(${r}deg)${i === 2 && d ? ' rotateY(180deg) scale(1.06)' : ''}"><div class="face b">${flower()}</div>${i === 2 ? `<div class="face f" id="face">${d ? faceOf(d) : ''}</div>` : ''}</div>`).join('')}</div>
-<div class="pad" id="after" style="margin-top:14px;display:grid;gap:4px;justify-items:center">${d ? afterDeal(d) : `<button class="btn" data-do="deal">${ui('shuffle')} Shuffle</button>`}</div>`
+${p.length || d ? `<div class="deck" id="deck" ${d ? '' : 'data-do="deal" role="button" tabindex="0" aria-label="Pick a card"'}>${fan.map(([r, x, y], i) => `<div class="dcard" style="--r:0deg;--x:0px;--y:0px;z-index:${3 - Math.abs(i - 2)};transform:translate(${x}px,${y}px) rotate(${r}deg)${i === 2 && d ? ' rotateY(180deg) scale(1.06)' : ''}"><div class="face b">${flower()}</div>${i === 2 ? `<div class="face f" id="face">${d ? faceOf(d.x) : ''}</div>` : ''}</div>`).join('')}</div>
+<div class="pad" id="after" style="margin-top:14px;display:grid;gap:4px;justify-items:center">${d ? afterDeal(d) : `<button class="btn" data-do="deal">${ui('shuffle')} Shuffle</button>`}</div>${tasteLine()}`
       : empty(pic('dice'), 'No cards here', from === 'fav' ? 'Tap the heart on things you like and they will turn up here.' : from === 'old' ? 'You have looked at everything recently.' : 'Add a few things and the deck will fill up.', from === 'any' ? `<button class="btn" data-do="add">Add something</button>` : `<button class="btn quiet" data-do="deck-any">Pick from anything</button>`)}`,
     after(r) {
       fitFace(); document.fonts.ready.then(fitFace);
@@ -136,16 +162,18 @@ ${p.length || d ? `<div class="deck" id="deck" ${d ? '' : 'data-do="deal" role="
   };
 };
 const faceOf = a => `${tile(a)}<h3>${h(a.title)}</h3><small class="soft">${meta(a)}</small>${need(a)}`;
-const afterDeal = a => `<div class="row" style="justify-content:center"><button class="btn" data-do="deck-start" data-id="${a.id}">Start</button><button class="btn quiet" data-do="again">${ui('shuffle')} Pick again</button>${heart(a)}</div><a class="text" href="#/a/${a.id}" data-go="a/${a.id}">See details</a>`;
+const afterDeal = ({ own, x: a }) => `<div class="row" style="justify-content:center"><button class="btn" data-do="deck-start">${own && a.status !== 'todo' ? 'Carry on' : 'Start'}</button><button class="btn quiet" data-do="again">${ui('shuffle')} Pick again</button>${own ? heart(a) : `<button class="icon heart" data-do="deck-keep" aria-pressed="false" aria-label="Add to favourites">${ui('heart')}</button>`}</div>${own ? `<a class="text" href="#/a/${a.id}" data-go="a/${a.id}">See details</a>` : `<button class="text" data-do="idea-open" data-id="${a.id}">See details</button>`}`;
 on['deck-any'] = () => { from = 'any'; refresh(); };
-on['deck-start'] = el => { const a = M.act(el.dataset.id); M.begin(a); skips = 0; buzz([10, 40, 14]); enterAct(a); };
+// Only starting a card or tapping its heart puts it in the person's things.
+on['deck-keep'] = () => { const r = faceUp(); if (!r) return; const a = r.own ? r.x : M.addIdea(r.x); a.fav = true; M.save(); buzz(); drawn = a.id; $('#after').innerHTML = afterDeal({ own: true, x: a }); $('#after .heart').classList.add('pop'); toast('Added to your things and favourites.'); };
+on['deck-start'] = () => { const r = faceUp(); if (!r) return; const a = r.own ? r.x : M.addIdea(r.x); M.begin(a); skips = 0; buzz([10, 40, 14]); enterAct(a); };
 on.again = () => { skipped(); const told = sayNow; drawn = null; refresh(); if (told) scrollTo({ top: 0, behavior: 'smooth' }); else on.deal(); };
 on.deal = async () => {
   if (dealing) return;
   const p = pool();
   if (!p.length) return;
-  const few = p.filter(a => !lastDrawn.includes(a.id)), src = few.length ? few : p, a = src[Math.floor(Math.random() * src.length)];
-  lastDrawn = [a.id, ...lastDrawn].slice(0, Math.min(5, p.length - 1));
+  const r = pickFrom(p), a = r.x;
+  lastDrawn = [keyOf(r), ...lastDrawn].slice(0, Math.min(12, p.length - 1));
   dealing = true; buzz([8, 60, 8, 60, 8]);
   $('#after').innerHTML = '<p class="soft" style="min-height:50px">Shuffling</p>';
   const cs = $$('.dcard'), rest = i => `translate(${fan[i][1]}px,${fan[i][2]}px) rotate(${fan[i][0]}deg)`;
@@ -159,9 +187,9 @@ on.deal = async () => {
     if (!cs[2].isConnected) { dealing = false; return; }
     cs[2].style.transform = flip;
   } else cs[2].style.transform = 'rotateY(180deg)';
-  dealing = false; drawn = a.id; M.markShown([{ own: true, x: a }]); buzz(18);
+  dealing = false; drawn = keyOf(r); M.markShown([r]); buzz(18);
   const deck = $('#deck'); ['data-do', 'role', 'tabindex', 'aria-label'].forEach(k => deck.removeAttribute(k));
-  $('#after').innerHTML = afterDeal(a);
+  $('#after').innerHTML = afterDeal(r);
 };
 
 /* ---------- Discover: a few at a time, never an endless feed ---------- */

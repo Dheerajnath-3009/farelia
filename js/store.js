@@ -37,7 +37,7 @@ const clean = d => {
   return {
     v: 1, born: num(d.born, Date.now()), ready: !!d.ready,
     me: { name: str(p.name, 30), interests: arr(p.interests).filter(i => INTERESTS.some(([n]) => n === i)), kinds: arr(p.kinds).map(k => str(k, 20)), time: num(p.time) },
-    set: { theme: oneOf(s.theme, ['auto', 'light', 'dark'], 'auto'), buzz: s.buzz !== false, mins: num(s.mins), ideas: s.ideas !== false, view: oneOf(s.view, ['grid', 'list'], 'grid'), sort: oneOf(s.sort, ['new', 'recent', 'name', 'short'], 'new'), backup: num(s.backup), noInstall: !!s.noInstall },
+    set: { theme: oneOf(s.theme, ['auto', 'light', 'dark'], 'auto'), buzz: s.buzz !== false, mins: num(s.mins), ideas: s.ideas !== false, view: oneOf(s.view, ['grid', 'list'], 'grid'), sort: oneOf(s.sort, ['new', 'recent', 'name', 'short'], 'new'), backup: num(s.backup), noInstall: !!s.noInstall, noTaste: !!s.noTaste },
     acts: arr(d.acts).map(cleanAct),
     cols: arr(d.cols).map(c => ({ id: safeId(c.id), name: str(c.name, 60) || 'Collection', desc: str(c.desc, 300), pic: oneOf(c.pic, Object.keys(PICS), 'heart'), color: /^#[\da-f]{6}$/i.test(c.color) ? c.color : '#f58a55', items: arr(c.items).filter(i => /^[\w-]{1,40}$/.test(i)) })),
     cats: arr(d.cats).map(c => ({ id: safeId(c.id), name: str(c.name, 30) || 'Category', pic: oneOf(c.pic, Object.keys(PICS), 'spark'), fly: oneOf(c.fly, SPECIES_IDS, 'art'), color: /^#[\da-f]{6}$/i.test(c.color) ? c.color : '#f58a55', moods: str(c.moods, 6) })),
@@ -149,6 +149,10 @@ export const myCats = () => new Set(S.me.interests.map(i => INTERESTS.find(([n])
 const kindMoods = () => ({ Relaxing: 'R', Entertaining: 'E', Creative: 'C', Educational: 'L', Intellectual: 'LH', Adventurous: 'H', Productive: 'P' });
 export const moodsOf = x => x.moods || cat(x.cat).moods || '';
 
+// How much more often something comes up in the deck because of what the person likes. Never zero, so it stays a surprise.
+export const taste = x => { const k = S.me.kinds.map(k => kindMoods()[k]).join(''); return (myCats().has(x.cat) ? 3 : 1) * ([...moodsOf(x)].some(m => k.includes(m)) ? 1.5 : 1); };
+export const resting = key => Date.now() - (S.rests[key] || 0) < REST;
+
 // Returns up to n choices, best first. Own things come first; new ideas fill the gaps.
 export const recommend = ({ mood = '', time = 0, skip = new Set(), n = 3 } = {}) => {
   const now = Date.now(), likes = myCats(), kinds = S.me.kinds.map(k => kindMoods()[k]).join('');
@@ -176,7 +180,7 @@ export const recommend = ({ mood = '', time = 0, skip = new Set(), n = 3 } = {})
     } else {
       why = [likes.has(x.cat) && `A new idea, because you like ${cat(x.cat).name.toLowerCase()}.`, moodName && `A new idea if you want ${moodName}.`, 'A new idea from Discover.'];
     }
-    return { x, own, s, why, tired: now - (S.rests[own ? x.id : 'i:' + x.id] || 0) < REST };
+    return { x, own, s, why, tired: resting(own ? x.id : 'i:' + x.id) };
   };
   const mine = S.acts.filter(a => ['todo', 'doing', 'paused'].includes(a.status)).map(a => rate(a, true)).filter(Boolean).sort((a, b) => b.s - a.s);
   const news = S.set.ideas ? IDEAS.filter(i => !owned(i) && !S.hidden.includes(i.id)).map(i => rate(i, false)).filter(Boolean).sort((a, b) => b.s - a.s) : [];

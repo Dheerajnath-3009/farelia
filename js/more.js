@@ -82,7 +82,7 @@ const plant = (r, fins) => {
       if (leaving) { leaving.style.opacity = 0; setTimeout(() => leaving.remove(), 800); }
       const g = add(f, n - 1);
       place(g, 262, 400, 0, .2); flutter(g, 1500, 170); g.getBoundingClientRect(); place(g, ...SPOTS[(n - 1) % 6]); buzz(16);
-      setTimeout(() => { say(f.t, 'Just hatched.', 0, f.fly, `<span><button class="text" style="padding:0" data-do="unfinish">Undo</button></span>`); chr.style.opacity = 1; }, calm() ? 0 : 1900);
+      setTimeout(() => { say(f.t, '', 0, f.fly, `<span class="next">Just hatched. <button class="text" data-do="unfinish">Undo</button></span><span class="next"><button class="text" data-do="bored">Find something else</button></span>`); chr.style.opacity = 1; $('.cap')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }, calm() ? 0 : 1900);
     }, calm() ? 0 : 1700);
   } else if (!offset && quietSpell()) say('Slow down, you’re doing fine\nYou can’t be everything you wanna be before your time', '', 1);
   else if (fins.length) say('Tap a butterfly', 'Each one remembers something you finished.');

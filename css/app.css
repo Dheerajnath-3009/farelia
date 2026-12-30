@@ -180,6 +180,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--leaf);margin:0}
 .arrange li{gap:4px}.arrange li b{flex:1;font-weight:500}
 
 /* garden */
+.next{display:flex;align-items:center;gap:0 14px}#cap .next .text{padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-height:760px){.hello .scene{margin-top:-64px}}
+.taste{display:flex;align-items:center;gap:4px;margin:14px 20px 0;padding:2px 2px 2px 18px;border-radius:24px;background:var(--butter)}.taste[hidden]{display:none}.taste>button:first-child{flex:1;text-align:left;font-size:16px;line-height:1.35;padding:10px 0;min-height:48px}.taste u{font-weight:600;text-underline-offset:3px}
 .cap{display:flex;align-items:center;gap:12px;padding:8px 20px 0}.cap>#cap{flex:1;min-height:92px;display:flex;flex-direction:column;justify-content:center}#cap b{font:400 21px/1.2 "Yeseva One",Georgia,serif;overflow-wrap:anywhere}#cap span{color:var(--soft)}#cap.line{padding:14px 0 18px}#cap.line b{white-space:pre-line;font-size:23px;line-height:1.3}#pic .fly{width:104px}
 .months{display:flex;align-items:center;justify-content:space-between;padding:0 10px}.months b{font-weight:600}.months button:disabled{opacity:.25}
 .prose{font-size:17px;line-height:1.6;max-width:30em}.prose p+p{margin-top:10px}
